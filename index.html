@@ -623,18 +623,28 @@
     // =========================================================================
     // Supabase Real-Time Sync Engine
     // =========================================================================
+    function normalizeSupabaseUrl(raw) {
+      return (raw || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+    }
+
+    function buildSupabaseHeaders(key, extra = {}) {
+      const h = { 'apikey': key, ...extra };
+      if (key && key.startsWith('eyJ')) {
+        h['Authorization'] = `Bearer ${key}`;
+      }
+      return h;
+    }
+
     async function pushRecordToCloud(kind, record) {
       if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
-      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      const baseUrl = normalizeSupabaseUrl(syncCfg.url);
       try {
-        const res = await fetch(`${baseUrl}/rest/v1/workspace_records`, {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_records?on_conflict=id`, {
           method: 'POST',
-          headers: {
-            'apikey': syncCfg.anonKey,
-            'Authorization': `Bearer ${syncCfg.anonKey}`,
+          headers: buildSupabaseHeaders(syncCfg.anonKey, {
             'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          }),
           body: JSON.stringify({
             id: record.id,
             kind,
@@ -642,7 +652,10 @@
             updated_at: new Date().toISOString()
           })
         });
-        if (!res.ok) throw new Error('Sync push failed');
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status} ${errTxt}`);
+        }
         syncCfg.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
         saveSyncConfig();
         updateSyncIndicator();
@@ -653,14 +666,11 @@
 
     async function deleteRecordFromCloud(id) {
       if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
-      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      const baseUrl = normalizeSupabaseUrl(syncCfg.url);
       try {
         await fetch(`${baseUrl}/rest/v1/workspace_records?id=eq.${encodeURIComponent(id)}`, {
           method: 'DELETE',
-          headers: {
-            'apikey': syncCfg.anonKey,
-            'Authorization': `Bearer ${syncCfg.anonKey}`
-          }
+          headers: buildSupabaseHeaders(syncCfg.anonKey)
         });
       } catch (e) {}
     }
@@ -668,13 +678,10 @@
     async function pullAllFromCloud(silent = true) {
       if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey || isSyncing) return;
       isSyncing = true;
-      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      const baseUrl = normalizeSupabaseUrl(syncCfg.url);
       try {
         const res = await fetch(`${baseUrl}/rest/v1/workspace_records?select=id,kind,payload,updated_at`, {
-          headers: {
-            'apikey': syncCfg.anonKey,
-            'Authorization': `Bearer ${syncCfg.anonKey}`
-          }
+          headers: buildSupabaseHeaders(syncCfg.anonKey)
         });
         if (!res.ok) throw new Error('Fetch failed');
         const rows = await res.json();
@@ -700,9 +707,37 @@
       }
     }
 
+    function setSyncDiag(msg, isError = false) {
+      const box = document.getElementById('sync-diag-box');
+      if (!box) return;
+      box.classList.remove('hidden', 'bg-rose-50', 'text-rose-700', 'border-rose-200', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      if (isError) box.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+      else box.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+      box.textContent = msg;
+    }
+
     async function pushAllLocalToCloud() {
-      if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
-      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      const form = document.getElementById('form-sync');
+      if (form) {
+        const rawUrl = normalizeSupabaseUrl(form.url.value);
+        const rawKey = (form.anonKey.value || '').trim();
+        if (rawUrl && rawKey) {
+          syncCfg.url = rawUrl;
+          syncCfg.anonKey = rawKey;
+          syncCfg.enabled = true;
+          form.url.value = rawUrl;
+          form.enabled.checked = true;
+          saveSyncConfig();
+          updateSyncIndicator();
+          startSyncPolling();
+        }
+      }
+      if (!syncCfg.url || !syncCfg.anonKey) {
+        setSyncDiag('Project URL과 Anon Key를 먼저 입력해 주세요.', true);
+        showToast('URL과 키를 먼저 입력하세요', 'error');
+        return;
+      }
+      const baseUrl = normalizeSupabaseUrl(syncCfg.url);
       const batch = [];
       ['companies', 'projects', 'logs', 'todos', 'knowledge'].forEach(kind => {
         (state[kind] || []).forEach(item => {
@@ -724,19 +759,28 @@
       }
       if (batch.length === 0) return;
       try {
-        const res = await fetch(`${baseUrl}/rest/v1/workspace_records`, {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_records?on_conflict=id`, {
           method: 'POST',
-          headers: {
-            'apikey': syncCfg.anonKey,
-            'Authorization': `Bearer ${syncCfg.anonKey}`,
+          headers: buildSupabaseHeaders(syncCfg.anonKey, {
             'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          }),
           body: JSON.stringify(batch)
         });
-        if (!res.ok) throw new Error('Batch push failed');
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          const detail = `HTTP ${res.status}: ${errTxt || res.statusText}`;
+          setSyncDiag('업로드 실패 → ' + detail, true);
+          showToast('클라우드 업로드 실패', 'error');
+          return;
+        }
+        syncCfg.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        saveSyncConfig();
+        updateSyncIndicator();
+        setSyncDiag(`성공! 총 ${batch.length}건의 데이터가 Supabase에 저장되었습니다.`, false);
         showToast('현재 데이터를 클라우드에 업로드했습니다', 'success');
       } catch (e) {
+        setSyncDiag('네트워크 연결 오류: ' + (e && e.message ? e.message : '요청이 차단되었거나 URL 형식이 올바르지 않습니다.'), true);
         showToast('클라우드 업로드 실패', 'error');
       }
     }
@@ -2042,7 +2086,7 @@
     }
 
     function openSyncModal() {
-      const sqlSnippet = `create table if not exists workspace_records (\n  id text primary key,\n  kind text not null,\n  payload jsonb not null,\n  updated_at timestamptz default now()\n);\nalter table workspace_records disable row level security;`;
+      const sqlSnippet = `create table if not exists workspace_records (\n  id text primary key,\n  kind text not null,\n  payload jsonb not null,\n  updated_at timestamptz default now()\n);\nalter table workspace_records disable row level security;\ngrant all on table workspace_records to anon, authenticated;`;
 
       openModal('☁️ PC · 모바일 실시간 동기화 설정 (Supabase)', `
         <div class="space-y-4 text-xs text-slate-600">
@@ -2072,6 +2116,7 @@
               <input type="checkbox" name="enabled" ${syncCfg.enabled ? 'checked' : ''} class="rounded text-indigo-600" />
               <span>실시간 클라우드 동기화 활성화</span>
             </label>
+            <div id="sync-diag-box" class="hidden p-3 rounded-xl border text-[11px] font-mono break-all"></div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
               <button type="button" onclick="pushAllLocalToCloud()" class="px-3 py-2 rounded-xl border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 font-semibold">현재 데이터 클라우드로 올리기</button>
               <div class="flex gap-2">
@@ -2086,7 +2131,7 @@
       document.getElementById('form-sync').addEventListener('submit', e => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        syncCfg.url = fd.get('url').trim();
+        syncCfg.url = normalizeSupabaseUrl(fd.get('url'));
         syncCfg.anonKey = fd.get('anonKey').trim();
         syncCfg.enabled = fd.get('enabled') === 'on' && !!syncCfg.url && !!syncCfg.anonKey;
         saveSyncConfig();
