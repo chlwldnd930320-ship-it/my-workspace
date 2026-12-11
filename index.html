@@ -69,6 +69,11 @@
         <span>투두리스트</span>
         <span id="badge-todos" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
+      <button data-tab="knowledge" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>지식 아카이브</span>
+        <span id="badge-knowledge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
     </nav>
 
     <div class="p-4 border-t border-slate-100 space-y-2">
@@ -131,7 +136,7 @@
   </main>
 
   <!-- Mobile Bottom Navigation -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-5 px-1 py-1.5" id="mobile-nav">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-6 px-0.5 py-1.5" id="mobile-nav">
     <button data-tab="dashboard" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
       <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
       <span>홈</span>
@@ -151,6 +156,10 @@
     <button data-tab="todos" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
       <i data-lucide="check-square" class="w-5 h-5 mb-0.5"></i>
       <span>투두</span>
+    </button>
+    <button data-tab="knowledge" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i>
+      <span>지식</span>
     </button>
   </nav>
 
@@ -211,17 +220,29 @@
       '5. 보류'
     ];
 
+    const CHANNEL_TYPES = ['온라인', '오프라인', '온오프라인'];
+    const MERCHANT_TIERS = ['영업채널', '일반가맹점', '대형가맹점'];
     const DOC_OPTIONS = ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'];
     const LOG_CHANNELS = ['전화', '카톡·메신저', '이메일', '미팅·회의록', '장애·CS문의'];
     const TODO_CATEGORIES = ['계약·서류', 'ID·가맹점 발급', '문의응대', 'PM·기획'];
     const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
+    const TODO_PRIORITIES = ['긴급', '일반'];
+    const KNOWLEDGE_CATEGORIES = [
+      '📄 계약·법무',
+      '🔑 ID·가맹점 발급',
+      '💰 정산·수수료',
+      '🚀 PM·연동·기술',
+      '💬 CS·영업응대',
+      '📌 일반 업무팁'
+    ];
 
     const DEFAULT_DATA = {
       companies: [
         {
           id: 'cmp_1',
           name: '(주)한빛커머스',
-          bizType: '법인',
+          channelType: '온라인',
+          merchantTier: '대형가맹점',
           status: '5. ID·가맹점 발급',
           docs: ['사업자등록증', '통장사본', '계약서 사본'],
           merchantNo: 'MID-20260115',
@@ -241,7 +262,8 @@
         {
           id: 'cmp_2',
           name: '카페온유',
-          bizType: '개인사업자',
+          channelType: '오프라인',
+          merchantTier: '일반가맹점',
           status: '3. 계약서 발송',
           docs: ['사업자등록증'],
           merchantNo: '',
@@ -260,7 +282,8 @@
         {
           id: 'cmp_3',
           name: '넥스트리테일(주)',
-          bizType: '법인',
+          channelType: '온오프라인',
+          merchantTier: '영업채널',
           status: '6. 전달완료(운영중)',
           docs: ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'],
           merchantNo: 'MID-20260089',
@@ -340,7 +363,7 @@
           id: 'todo_2',
           title: '카페온유 통장사본 수취 여부 확인',
           done: false,
-          priority: '높음',
+          priority: '일반',
           category: '계약·서류',
           companyId: 'cmp_2',
           memo: '수취 즉시 업체 카드에 첨부파일 업로드',
@@ -350,11 +373,31 @@
           id: 'todo_3',
           title: '한빛커머스 테스트 결제 승인/취소 검수',
           done: false,
-          priority: '보통',
+          priority: '일반',
           category: 'PM·기획',
           companyId: 'cmp_1',
           memo: '연동 기획서 체크리스트 기준',
           updatedAt: '2026-12-09T09:00:00Z'
+        }
+      ],
+      knowledge: [
+        {
+          id: 'kn_1',
+          title: '법인 계약 시 사용인감계 누락 주의',
+          content: '법인 사업자 계약 진행 시 법인인감도장이 아닌 사용인감을 찍어오는 경우가 많음. 반드시 법인인감증명서와 사용인감계를 함께 수취해야 계약 효력 이슈가 없음.',
+          category: '📄 계약·법무',
+          tags: ['법인', '계약', '인감', '서류'],
+          createdAt: '2026-12-10',
+          updatedAt: '2026-12-10T10:00:00Z'
+        },
+        {
+          id: 'kn_2',
+          title: '가맹점번호(MID) 발급 직후 테스트 결제 체크',
+          content: '가맹점번호와 어드민 ID를 발급한 뒤에는 실서비스 오픈 전에 반드시 100원 테스트 승인 및 당일 취소까지 확인하고 담당자에게 전달해야 CS를 줄일 수 있음.',
+          category: '🔑 ID·가맹점 발급',
+          tags: ['가맹점번호', 'MID', 'ID', '테스트'],
+          createdAt: '2026-12-09',
+          updatedAt: '2026-12-09T14:00:00Z'
         }
       ]
     };
@@ -367,9 +410,13 @@
     let activeTab = 'dashboard';
     let companySearch = '';
     let companyStatusFilter = 'ALL';
+    let companyChannelFilter = 'ALL';
+    let companyTierFilter = 'ALL';
     let companyUndeliveredOnly = false;
     let todoFilter = 'pending'; // pending | done | all
     let logFollowUpOnly = false;
+    let knowledgeSearch = '';
+    let knowledgeCategoryFilter = 'ALL';
     let activeDrawerCompanyId = null;
     let syncTimer = null;
     let isSyncing = false;
@@ -388,7 +435,10 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.companies)) return parsed;
+          if (parsed && Array.isArray(parsed.companies)) {
+            if (!Array.isArray(parsed.knowledge)) parsed.knowledge = [];
+            return parsed;
+          }
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -489,15 +539,49 @@
       return 'bg-blue-50 text-blue-700';
     }
 
+    function getCompanyTypeLabel(c) {
+      const ch = c.channelType || c.bizType || '미지정';
+      const tier = c.merchantTier ? ' · ' + c.merchantTier : '';
+      return ch + tier;
+    }
+
+    function autoCategorizeKnowledge(text) {
+      const s = (text || '').toLowerCase();
+      const rules = [
+        { cat: '📄 계약·법무', keys: ['계약', '서류', '사업자등록증', '통장사본', '인감', '등기부', '날인', '특약', '위약금', '법무', '전자서명'] },
+        { cat: '🔑 ID·가맹점 발급', keys: ['가맹점', 'mid', '아이디', 'id', '발급', '계정', '어드민', '권한', '비밀번호', '로그인'] },
+        { cat: '💰 정산·수수료', keys: ['정산', '수수료', '요율', '부가세', '세금계산서', '입금', '지급', '환불', '취소', '매출'] },
+        { cat: '🚀 PM·연동·기술', keys: ['기획', '연동', 'api', '개발', '테스트', '검수', '오픈', '포스', 'pos', '단말기', '오류', '버그', '산출물'] },
+        { cat: '💬 CS·영업응대', keys: ['문의', '응대', '클레임', '민원', '영업', '미팅', '제안', '견적', '안내', '담당자'] }
+      ];
+      let bestCat = '📌 일반 업무팁';
+      let bestScore = 0;
+      const matchedTags = [];
+      rules.forEach(r => {
+        let score = 0;
+        r.keys.forEach(k => {
+          if (s.includes(k)) {
+            score++;
+            if (matchedTags.length < 4 && !matchedTags.includes(k)) matchedTags.push(k);
+          }
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          bestCat = r.cat;
+        }
+      });
+      return { category: bestCat, tags: matchedTags };
+    }
+
     function priorityBadgeClass(p) {
       if (p === '긴급') return 'bg-rose-50 text-rose-700 border border-rose-200';
       if (p === '높음') return 'bg-orange-50 text-orange-700 border border-orange-200';
       if (p === '보통') return 'bg-amber-50 text-amber-700 border border-amber-200';
-      return 'bg-slate-100 text-slate-600';
+      return 'bg-slate-100 text-slate-700 border border-slate-200/70';
     }
 
     function priorityRank(p) {
-      return { '긴급': 1, '높음': 2, '보통': 3, '낮음': 4 }[p] || 5;
+      return { '긴급': 1, '높음': 2, '일반': 3, '보통': 3, '낮음': 4 }[p] || 5;
     }
 
     // =========================================================================
@@ -559,7 +643,7 @@
         if (!res.ok) throw new Error('Fetch failed');
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-          const next = { companies: [], projects: [], logs: [], todos: [] };
+          const next = { companies: [], projects: [], logs: [], todos: [], knowledge: [] };
           rows.forEach(r => {
             if (next[r.kind] && r.payload) next[r.kind].push(r.payload);
           });
@@ -583,7 +667,7 @@
       if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
       const baseUrl = syncCfg.url.replace(/\/+$/, '');
       const batch = [];
-      ['companies', 'projects', 'logs', 'todos'].forEach(kind => {
+      ['companies', 'projects', 'logs', 'todos', 'knowledge'].forEach(kind => {
         state[kind].forEach(item => {
           batch.push({
             id: item.id,
@@ -686,6 +770,7 @@
       document.getElementById('badge-projects').textContent = state.projects.filter(p => !p.stage.includes('오픈완료') && !p.stage.includes('보류')).length;
       document.getElementById('badge-logs').textContent = state.logs.filter(l => l.followUp).length;
       document.getElementById('badge-todos').textContent = state.todos.filter(t => !t.done).length;
+      document.getElementById('badge-knowledge').textContent = (state.knowledge || []).length;
     }
 
     function renderApp() {
@@ -697,6 +782,7 @@
       else if (activeTab === 'projects') container.innerHTML = renderProjectsView();
       else if (activeTab === 'logs') container.innerHTML = renderLogsView();
       else if (activeTab === 'todos') container.innerHTML = renderTodosView();
+      else if (activeTab === 'knowledge') container.innerHTML = renderKnowledgeView();
       lucide.createIcons();
     }
 
@@ -787,6 +873,9 @@
                         ${t.companyId ? `<button onclick="openCompanyDrawer('${t.companyId}')" class="text-[11px] text-indigo-600 hover:underline font-medium">${escapeHtml(getCompanyName(t.companyId))}</button>` : ''}
                       </div>
                     </div>
+                    <button onclick="openTodoModal('', '${t.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50 shrink-0" aria-label="투두 수정">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
                   </div>
                 `).join('')}
               </div>
@@ -809,7 +898,7 @@
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
                         <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(c.name)}</p>
-                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(c.bizType)}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(getCompanyTypeLabel(c))}</span>
                       </div>
                       <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
                         <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
@@ -868,8 +957,10 @@
           (c.issuedId || '').toLowerCase().includes(q) ||
           (c.contactName || '').toLowerCase().includes(q);
         const matchStatus = companyStatusFilter === 'ALL' || c.status === companyStatusFilter;
+        const matchChannel = companyChannelFilter === 'ALL' || c.channelType === companyChannelFilter;
+        const matchTier = companyTierFilter === 'ALL' || c.merchantTier === companyTierFilter;
         const matchUndelivered = !companyUndeliveredOnly || (!c.delivered && !c.status.startsWith('6.') && !c.status.startsWith('7.'));
-        return matchSearch && matchStatus && matchUndelivered;
+        return matchSearch && matchStatus && matchChannel && matchTier && matchUndelivered;
       });
 
       return `
@@ -891,9 +982,17 @@
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                 <input type="text" value="${escapeHtml(companySearch)}" oninput="companySearch=this.value; renderApp();" placeholder="업체명, 가맹점번호, 발급 ID, 담당자 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
               </div>
+              <select onchange="companyChannelFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white">
+                <option value="ALL" ${companyChannelFilter === 'ALL' ? 'selected' : ''}>채널: 전체</option>
+                ${CHANNEL_TYPES.map(ch => `<option value="${ch}" ${companyChannelFilter === ch ? 'selected' : ''}>${ch}</option>`).join('')}
+              </select>
+              <select onchange="companyTierFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white">
+                <option value="ALL" ${companyTierFilter === 'ALL' ? 'selected' : ''}>유형: 전체</option>
+                ${MERCHANT_TIERS.map(tr => `<option value="${tr}" ${companyTierFilter === tr ? 'selected' : ''}>${tr}</option>`).join('')}
+              </select>
               <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer select-none bg-slate-50/50">
                 <input type="checkbox" ${companyUndeliveredOnly ? 'checked' : ''} onchange="companyUndeliveredOnly=this.checked; renderApp();" class="rounded text-indigo-600 focus:ring-indigo-500" />
-                <span>전달 미완료만 보기</span>
+                <span>전달 미완료만</span>
               </label>
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -920,7 +1019,7 @@
                       <div class="min-w-0">
                         <div class="flex items-center gap-2">
                           <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(c.name)}</h3>
-                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(c.bizType)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(getCompanyTypeLabel(c))}</span>
                         </div>
                         <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(c.contactName || '담당자 미입력')} ${c.contactPhone ? '· ' + escapeHtml(c.contactPhone) : ''}</p>
                       </div>
@@ -1151,9 +1250,104 @@
                     ${t.companyId ? `<button onclick="openCompanyDrawer('${t.companyId}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">${escapeHtml(getCompanyName(t.companyId))}</button>` : ''}
                   </div>
                 </div>
-                <button onclick="commitDelete('todos', '${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" aria-label="삭제">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openTodoModal('', '${t.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50" aria-label="수정">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="commitDelete('todos', '${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" aria-label="삭제">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 6: Knowledge Archive (Auto-Categorized)
+    // =========================================================================
+    function renderKnowledgeView() {
+      const items = state.knowledge || [];
+      const q = knowledgeSearch.trim().toLowerCase();
+      const filtered = [...items]
+        .filter(k => {
+          const matchCat = knowledgeCategoryFilter === 'ALL' || k.category === knowledgeCategoryFilter;
+          const matchQ = !q ||
+            (k.title || '').toLowerCase().includes(q) ||
+            (k.content || '').toLowerCase().includes(q) ||
+            (k.tags || []).some(tg => tg.toLowerCase().includes(q));
+          return matchCat && matchQ;
+        })
+        .sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">업무 지식 아카이브</h2>
+              <p class="text-xs text-slate-500 mt-0.5">업무 중 배운 내용을 간단히 적으면 키워드를 분석해 자동으로 카테고리와 태그를 정리해 줍니다.</p>
+            </div>
+            <button onclick="openKnowledgeModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>새 지식 기록
+            </button>
+          </div>
+
+          <!-- Quick Capture Bar -->
+          <form onsubmit="quickAddKnowledge(event)" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="quick-knowledge-input" type="text" placeholder="방금 배운 업무 팁이나 노하우를 한 줄로 적어보세요 (예: 법인 계약 시 사용인감계 필수)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 flex items-center justify-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>자동 분류 저장
+              </button>
+            </div>
+          </form>
+
+          <!-- Search & Category Filter Pills -->
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${escapeHtml(knowledgeSearch)}" oninput="knowledgeSearch=this.value; renderApp();" placeholder="제목, 본문, #태그 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button onclick="knowledgeCategoryFilter='ALL'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${knowledgeCategoryFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">전체 (${items.length})</button>
+              ${KNOWLEDGE_CATEGORIES.map(cat => {
+                const cnt = items.filter(x => x.category === cat).length;
+                return `<button onclick="knowledgeCategoryFilter='${cat}'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${knowledgeCategoryFilter === cat ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(cat)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Knowledge Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.length === 0 ? `
+              <div class="md:col-span-2 bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">
+                검색 조건에 맞는 지식 노트가 없습니다.
+              </div>
+            ` : filtered.map(k => `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between gap-3 hover:border-indigo-200 transition-colors">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(k.category)}</span>
+                    <div class="flex items-center gap-1">
+                      <span class="text-[10px] font-mono text-slate-400 mr-1">${escapeHtml(k.createdAt || '')}</span>
+                      <button onclick="openKnowledgeModal('${k.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-indigo-50" aria-label="수정">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button onclick="commitDelete('knowledge', '${k.id}')" class="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50" aria-label="삭제">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(k.title)}</h3>
+                  <p class="text-xs text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line">${escapeHtml(k.content)}</p>
+                </div>
+                ${(k.tags || []).length > 0 ? `
+                  <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                    ${k.tags.map(tg => `<button onclick="knowledgeSearch='${escapeHtml(tg)}'; renderApp();" class="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium">#${escapeHtml(tg)}</button>`).join('')}
+                  </div>
+                ` : ''}
               </div>
             `).join('')}
           </div>
@@ -1179,7 +1373,7 @@
       const c = state.companies.find(x => x.id === companyId);
       if (!c) return closeDrawer();
 
-      document.getElementById('drawer-badge').textContent = c.bizType;
+      document.getElementById('drawer-badge').textContent = getCompanyTypeLabel(c);
       document.getElementById('drawer-title').textContent = c.name;
 
       const compLogs = state.logs.filter(l => l.companyId === c.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1300,6 +1494,7 @@
               <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded text-emerald-600" />
               <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'} flex-1">${escapeHtml(t.title)}</span>
               <span class="text-[10px] px-1.5 py-0.5 rounded ${priorityBadgeClass(t.priority)}">${escapeHtml(t.priority)}</span>
+              <button onclick="openTodoModal('', '${t.id}')" class="p-1 text-slate-400 hover:text-indigo-600 rounded" aria-label="수정"><i data-lucide="pencil" class="w-3 h-3"></i></button>
             </div>
           `).join('')}
         </div>
@@ -1424,16 +1619,22 @@
             <label class="font-semibold text-slate-700 block mb-1">업체명 *</label>
             <input name="name" required value="${escapeHtml(c ? c.name : '')}" placeholder="예: (주)미래유통" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="font-semibold text-slate-700 block mb-1">사업자 구분</label>
-              <select name="bizType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${['법인', '개인사업자', '기타'].map(t => `<option ${c && c.bizType === t ? 'selected' : ''}>${t}</option>`).join('')}
+              <label class="font-semibold text-slate-700 block mb-1">채널 형태</label>
+              <select name="channelType" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${CHANNEL_TYPES.map(ch => `<option ${c && c.channelType === ch ? 'selected' : ''}>${ch}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">업체 등급</label>
+              <select name="merchantTier" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${MERCHANT_TIERS.map(tr => `<option ${c && c.merchantTier === tr ? 'selected' : ''}>${tr}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">진행 상태</label>
-              <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              <select name="status" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
                 ${COMPANY_STATUSES.map(st => `<option ${c && c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
             </div>
@@ -1477,7 +1678,8 @@
         const fd = new FormData(e.target);
         const rec = c ? c : { id: uid('cmp'), docs: [], delivered: false, files: [], lastContactDate: todayStr() };
         rec.name = fd.get('name').trim();
-        rec.bizType = fd.get('bizType');
+        rec.channelType = fd.get('channelType');
+        rec.merchantTier = fd.get('merchantTier');
         rec.status = fd.get('status');
         rec.merchantNo = fd.get('merchantNo').trim();
         rec.issuedId = fd.get('issuedId').trim();
@@ -1610,60 +1812,138 @@
       });
     }
 
-    function openTodoModal(presetCompanyId = '') {
-      openModal('새 할 일 추가', `
+    function openTodoModal(presetCompanyId = '', editId = null) {
+      const t = editId ? state.todos.find(x => x.id === editId) : null;
+      const curPriority = t ? (t.priority === '긴급' ? '긴급' : '일반') : '일반';
+      const curCompanyId = t ? (t.companyId || '') : presetCompanyId;
+      openModal(t ? '할 일 수정' : '새 할 일 추가', `
         <form id="form-todo" class="space-y-3.5 text-xs">
           <div>
             <label class="font-semibold text-slate-700 block mb-1">할 일 *</label>
-            <input name="title" required placeholder="예: 가맹점번호 발급 완료 메일 발송" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input name="title" required value="${escapeHtml(t ? t.title : '')}" placeholder="예: 가맹점번호 발급 완료 메일 발송" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="font-semibold text-slate-700 block mb-1">우선순위</label>
+              <label class="font-semibold text-slate-700 block mb-1">요건 구분</label>
               <select name="priority" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${PRIORITIES.map(pr => `<option ${pr === '높음' ? 'selected' : ''}>${pr}</option>`).join('')}
+                ${TODO_PRIORITIES.map(pr => `<option ${curPriority === pr ? 'selected' : ''}>${pr}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">업무 구분</label>
               <select name="category" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${TODO_CATEGORIES.map(cat => `<option>${cat}</option>`).join('')}
+                ${TODO_CATEGORIES.map(cat => `<option ${t && t.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">연결 업체</label>
               <select name="companyId" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
                 <option value="">미지정</option>
-                ${state.companies.map(c => `<option value="${c.id}" ${presetCompanyId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                ${state.companies.map(c => `<option value="${c.id}" ${curCompanyId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
               </select>
             </div>
           </div>
           <div>
             <label class="font-semibold text-slate-700 block mb-1">메모</label>
-            <input name="memo" placeholder="참고 사항" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input name="memo" value="${escapeHtml(t ? t.memo || '' : '')}" placeholder="참고 사항" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">추가</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">${t ? '수정 저장' : '추가'}</button>
           </div>
         </form>
       `);
       document.getElementById('form-todo').addEventListener('submit', e => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const rec = {
-          id: uid('todo'),
-          title: fd.get('title').trim(),
-          done: false,
-          priority: fd.get('priority'),
-          category: fd.get('category'),
-          companyId: fd.get('companyId'),
-          memo: fd.get('memo').trim()
-        };
-        state.todos.unshift(rec);
+        const rec = t ? t : { id: uid('todo'), done: false };
+        rec.title = fd.get('title').trim();
+        rec.priority = fd.get('priority');
+        rec.category = fd.get('category');
+        rec.companyId = fd.get('companyId');
+        rec.memo = fd.get('memo').trim();
+        if (!t) state.todos.unshift(rec);
         commitChange('todos', rec);
         closeModal();
-        showToast('할 일이 추가되었습니다', 'success');
+        showToast(t ? '할 일이 수정되었습니다' : '할 일이 추가되었습니다', 'success');
+      });
+    }
+
+    function quickAddKnowledge(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-knowledge-input');
+      const text = (input ? input.value : '').trim();
+      if (!text) return;
+      const auto = autoCategorizeKnowledge(text);
+      const rec = {
+        id: uid('kn'),
+        title: text.length > 36 ? text.slice(0, 36) + '...' : text,
+        content: text,
+        category: auto.category,
+        tags: auto.tags,
+        createdAt: todayStr()
+      };
+      state.knowledge = state.knowledge || [];
+      state.knowledge.unshift(rec);
+      commitChange('knowledge', rec);
+      showToast(`'${auto.category}'(으)로 자동 분류 저장됨`, 'success');
+    }
+
+    function openKnowledgeModal(editId = null) {
+      const k = editId ? (state.knowledge || []).find(x => x.id === editId) : null;
+      openModal(k ? '지식 노트 수정' : '새 업무 지식 기록', `
+        <form id="form-knowledge" class="space-y-3.5 text-xs">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">제목 (비워두면 본문 첫 줄로 자동 생성)</label>
+            <input name="title" value="${escapeHtml(k ? k.title : '')}" placeholder="예: 법인 사용인감계 확인 기준" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">내용 *</label>
+            <textarea name="content" required rows="4" placeholder="배운 내용이나 실무 팁을 자유롭게 적어주세요" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${escapeHtml(k ? k.content : '')}</textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">카테고리</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="AUTO" ${!k ? 'selected' : ''}>✨ 자동 분류</option>
+                ${KNOWLEDGE_CATEGORIES.map(cat => `<option value="${cat}" ${k && k.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">태그 (쉼표로 구분, 비우면 자동 추출)</label>
+              <input name="tags" value="${escapeHtml(k ? (k.tags || []).join(', ') : '')}" placeholder="예: 법인, 계약서, 수수료" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">${k ? '수정 저장' : '저장'}</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('form-knowledge').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const content = fd.get('content').trim();
+        let title = fd.get('title').trim();
+        if (!title) title = content.length > 36 ? content.slice(0, 36) + '...' : content;
+        const auto = autoCategorizeKnowledge(title + ' ' + content);
+        const chosenCat = fd.get('category');
+        const rawTags = fd.get('tags').trim();
+        const tags = rawTags
+          ? rawTags.split(',').map(x => x.trim()).filter(Boolean)
+          : auto.tags;
+
+        const rec = k ? k : { id: uid('kn'), createdAt: todayStr() };
+        rec.title = title;
+        rec.content = content;
+        rec.category = chosenCat === 'AUTO' ? auto.category : chosenCat;
+        rec.tags = tags;
+
+        state.knowledge = state.knowledge || [];
+        if (!k) state.knowledge.unshift(rec);
+        commitChange('knowledge', rec);
+        closeModal();
+        showToast(k ? '지식 노트 수정됨' : `'${rec.category}'(으)로 저장됨`, 'success');
       });
     }
 
