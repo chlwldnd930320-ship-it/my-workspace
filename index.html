@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>영업 · PM 통합 워크스페이스</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .drawer-enter { animation: slideInRight 0.22s ease-out; }
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0.5; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .modal-enter { animation: fadeScale 0.18s ease-out; }
+    @keyframes fadeScale {
+      from { transform: scale(0.96); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200 z-30">
+    <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+        <i data-lucide="briefcase" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-slate-900 leading-tight">영업 · PM 워크스페이스</h1>
+        <p class="text-[11px] text-slate-500">모바일 · PC 실시간 연동</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-3 space-y-1" id="desktop-nav">
+      <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>홈 대시보드</span>
+      </button>
+      <button data-tab="companies" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="building-2" class="w-4 h-4"></i>
+        <span>업체 마스터</span>
+        <span id="badge-companies" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+      <button data-tab="projects" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="rocket" class="w-4 h-4"></i>
+        <span>프로젝트 PM</span>
+        <span id="badge-projects" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+      <button data-tab="logs" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="message-square-text" class="w-4 h-4"></i>
+        <span>소통 · 회의록</span>
+        <span id="badge-logs" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+      <button data-tab="todos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+        <i data-lucide="check-square" class="w-4 h-4"></i>
+        <span>투두리스트</span>
+        <span id="badge-todos" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-slate-100 space-y-2">
+      <div id="sync-status-card" class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-label">로컬 모드</span>
+          </span>
+          <button id="btn-sync-now" class="text-[11px] text-indigo-600 hover:text-indigo-700 font-medium hidden">새로고침</button>
+        </div>
+        <p id="sync-sub" class="text-[11px] text-slate-500 leading-snug">클라우드 연결 시 PC·모바일 실시간 동기화</p>
+      </div>
+      <button id="btn-open-sync-desktop" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors">
+        <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i>
+        <span>실시간 동기화 설정</span>
+      </button>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-export-json" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-medium text-slate-600">
+          <i data-lucide="download" class="w-3 h-3"></i>백업
+        </button>
+        <label class="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-medium text-slate-600 cursor-pointer">
+          <i data-lucide="upload" class="w-3 h-3"></i>복원
+          <input type="file" id="input-import-json" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mobile Top Bar -->
+  <header class="md:hidden sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+        <i data-lucide="briefcase" class="w-4 h-4"></i>
+      </div>
+      <div>
+        <h1 class="text-sm font-bold text-slate-900 leading-none">영업 · PM</h1>
+        <span id="mobile-sync-badge" class="inline-flex items-center gap-1 text-[10px] text-slate-500 mt-0.5">
+          <span id="mobile-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span id="mobile-sync-text">로컬 모드</span>
+        </span>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="btn-quick-add-mobile" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium flex items-center gap-1">
+        <i data-lucide="plus" class="w-3.5 h-3.5"></i>빠른 기록
+      </button>
+      <button id="btn-open-sync-mobile" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="동기화 설정">
+        <i data-lucide="cloud-cog" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 md:pl-64 pb-24 md:pb-10">
+    <div class="max-w-6xl mx-auto p-4 md:p-8">
+      <!-- Dynamic View Container -->
+      <div id="view-container"></div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-5 px-1 py-1.5" id="mobile-nav">
+    <button data-tab="dashboard" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+      <span>홈</span>
+    </button>
+    <button data-tab="companies" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="building-2" class="w-5 h-5 mb-0.5"></i>
+      <span>업체</span>
+    </button>
+    <button data-tab="projects" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="rocket" class="w-5 h-5 mb-0.5"></i>
+      <span>PM</span>
+    </button>
+    <button data-tab="logs" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="message-square-text" class="w-5 h-5 mb-0.5"></i>
+      <span>소통</span>
+    </button>
+    <button data-tab="todos" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium">
+      <i data-lucide="check-square" class="w-5 h-5 mb-0.5"></i>
+      <span>투두</span>
+    </button>
+  </nav>
+
+  <!-- Slide-over Drawer (Company Detail / Edit) -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 hidden">
+    <div id="drawer-panel" class="fixed inset-y-0 right-0 w-full max-w-xl bg-white shadow-2xl border-l border-slate-200 flex flex-col drawer-enter">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-white sticky top-0 z-10">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="drawer-badge" class="text-xs px-2.5 py-0.5 rounded-full font-medium bg-indigo-50 text-indigo-700 shrink-0"></span>
+          <h2 id="drawer-title" class="text-base font-bold text-slate-900 truncate"></h2>
+        </div>
+        <button id="btn-close-drawer" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="drawer-body" class="flex-1 overflow-y-auto p-5 space-y-5"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal (Forms & Sync Settings) -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-50 hidden flex items-end md:items-center justify-center p-0 md:p-4">
+    <div id="modal-panel" class="w-full md:max-w-lg bg-white rounded-t-2xl md:rounded-2xl shadow-2xl border border-slate-200 max-h-[90vh] flex flex-col modal-enter">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-slate-900"></h3>
+        <button id="btn-close-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // Constants & Initial Seed Data (No deadlines!)
+    // =========================================================================
+    const STORAGE_KEY = 'sales_pm_workspace_v1';
+    const SYNC_CONFIG_KEY = 'sales_pm_supabase_cfg_v1';
+
+    const COMPANY_STATUSES = [
+      '1. 문의접수',
+      '2. 견적·협의',
+      '3. 계약서 발송',
+      '4. 서명완료',
+      '5. ID·가맹점 발급',
+      '6. 전달완료(운영중)',
+      '7. 보류·종료'
+    ];
+
+    const PROJECT_STAGES = [
+      '1. 기획·요건정의',
+      '2. 세팅·구축',
+      '3. 테스트·검수',
+      '4. 오픈완료',
+      '5. 보류'
+    ];
+
+    const DOC_OPTIONS = ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'];
+    const LOG_CHANNELS = ['전화', '카톡·메신저', '이메일', '미팅·회의록', '장애·CS문의'];
+    const TODO_CATEGORIES = ['계약·서류', 'ID·가맹점 발급', '문의응대', 'PM·기획'];
+    const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
+
+    const DEFAULT_DATA = {
+      companies: [
+        {
+          id: 'cmp_1',
+          name: '(주)한빛커머스',
+          bizType: '법인',
+          status: '5. ID·가맹점 발급',
+          docs: ['사업자등록증', '통장사본', '계약서 사본'],
+          merchantNo: 'MID-20260115',
+          issuedId: 'hanbit_admin01',
+          delivered: false,
+          contactName: '김서연 매니저',
+          contactPhone: '010-1234-5678',
+          contactEmail: 'sy.kim@hanbit.example.com',
+          lastContactDate: '2026-12-10',
+          memo: '가맹점번호 및 어드민 ID 발급 완료. 담당자에게 안내 메일 및 연동 가이드 전달 예정.',
+          files: [
+            { id: 'f_1', name: '한빛커머스_사업자등록증.pdf', size: '420 KB', type: 'application/pdf', uploadedAt: '2026-12-05', dataUrl: '' },
+            { id: 'f_2', name: '전자계약서_날인완료.pdf', size: '1.1 MB', type: 'application/pdf', uploadedAt: '2026-12-08', dataUrl: '' }
+          ],
+          updatedAt: '2026-12-10T09:00:00Z'
+        },
+        {
+          id: 'cmp_2',
+          name: '카페온유',
+          bizType: '개인사업자',
+          status: '3. 계약서 발송',
+          docs: ['사업자등록증'],
+          merchantNo: '',
+          issuedId: '',
+          delivered: false,
+          contactName: '박준호 대표',
+          contactPhone: '010-9876-5432',
+          contactEmail: 'onyou@cafe.example.com',
+          lastContactDate: '2026-12-08',
+          memo: '전자계약서 발송 완료. 통장사본 추가 수취 대기 중.',
+          files: [
+            { id: 'f_3', name: '카페온유_사업자등록증.jpg', size: '680 KB', type: 'image/jpeg', uploadedAt: '2026-12-07', dataUrl: '' }
+          ],
+          updatedAt: '2026-12-08T14:30:00Z'
+        },
+        {
+          id: 'cmp_3',
+          name: '넥스트리테일(주)',
+          bizType: '법인',
+          status: '6. 전달완료(운영중)',
+          docs: ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'],
+          merchantNo: 'MID-20260089',
+          issuedId: 'nextretail_ops',
+          delivered: true,
+          contactName: '이도현 팀장',
+          contactPhone: '010-5555-3210',
+          contactEmail: 'dh.lee@next.example.com',
+          lastContactDate: '2026-12-01',
+          memo: '정상 운영 중. 월말 정산 리포트 문의 1회 응대 완료.',
+          files: [],
+          updatedAt: '2026-12-01T11:20:00Z'
+        }
+      ],
+      projects: [
+        {
+          id: 'prj_1',
+          title: '(주)한빛커머스 결제 연동 오픈',
+          companyId: 'cmp_1',
+          stage: '3. 테스트·검수',
+          priority: '높음',
+          summary: '어드민 ID 및 가맹점번호 세팅 후 테스트 결제 정상 동작 확인 단계',
+          files: [
+            { id: 'pf_1', name: '한빛커머스_연동기획서_v1.2.pdf', size: '2.4 MB', type: 'application/pdf', uploadedAt: '2026-12-06', dataUrl: '' }
+          ],
+          updatedAt: '2026-12-10T10:00:00Z'
+        },
+        {
+          id: 'prj_2',
+          title: '카페온유 신규 입점 세팅',
+          companyId: 'cmp_2',
+          stage: '1. 기획·요건정의',
+          priority: '보통',
+          summary: '매장 포스 환경 확인 및 기본 메뉴·정산 구조 협의',
+          files: [],
+          updatedAt: '2026-12-08T15:00:00Z'
+        }
+      ],
+      logs: [
+        {
+          id: 'log_1',
+          title: '가맹점번호 발급 완료 및 테스트 계정 요청',
+          date: '2026-12-10',
+          channel: '전화',
+          companyId: 'cmp_1',
+          followUp: true,
+          summary: 'MID-20260115 발급 확인. 내일 오전 중 가이드와 함께 전달하기로 안내함.',
+          files: [],
+          updatedAt: '2026-12-10T11:00:00Z'
+        },
+        {
+          id: 'log_2',
+          title: '수수료율 및 전자계약 조건 안내 미팅',
+          date: '2026-12-08',
+          channel: '미팅·회의록',
+          companyId: 'cmp_2',
+          followUp: false,
+          summary: '기본 요율 확정 후 전자계약서 발송 완료. 대표자 서명 대기 중.',
+          files: [
+            { id: 'lf_1', name: '카페온유_미팅회의록_1208.pdf', size: '310 KB', type: 'application/pdf', uploadedAt: '2026-12-08', dataUrl: '' }
+          ],
+          updatedAt: '2026-12-08T16:00:00Z'
+        }
+      ],
+      todos: [
+        {
+          id: 'todo_1',
+          title: '(주)한빛커머스 ID·가맹점번호 안내 메일 발송',
+          done: false,
+          priority: '긴급',
+          category: 'ID·가맹점 발급',
+          companyId: 'cmp_1',
+          memo: '발송 후 업체 카드 [전달 완료] 스위치 켜기',
+          updatedAt: '2026-12-10T11:10:00Z'
+        },
+        {
+          id: 'todo_2',
+          title: '카페온유 통장사본 수취 여부 확인',
+          done: false,
+          priority: '높음',
+          category: '계약·서류',
+          companyId: 'cmp_2',
+          memo: '수취 즉시 업체 카드에 첨부파일 업로드',
+          updatedAt: '2026-12-08T16:10:00Z'
+        },
+        {
+          id: 'todo_3',
+          title: '한빛커머스 테스트 결제 승인/취소 검수',
+          done: false,
+          priority: '보통',
+          category: 'PM·기획',
+          companyId: 'cmp_1',
+          memo: '연동 기획서 체크리스트 기준',
+          updatedAt: '2026-12-09T09:00:00Z'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    let state = loadLocalData();
+    let syncCfg = loadSyncConfig();
+    let activeTab = 'dashboard';
+    let companySearch = '';
+    let companyStatusFilter = 'ALL';
+    let companyUndeliveredOnly = false;
+    let todoFilter = 'pending'; // pending | done | all
+    let logFollowUpOnly = false;
+    let activeDrawerCompanyId = null;
+    let syncTimer = null;
+    let isSyncing = false;
+
+    function uid(prefix) {
+      return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.companies)) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadSyncConfig() {
+      try {
+        const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { enabled: false, url: '', anonKey: '', lastSyncedAt: null };
+    }
+
+    function saveSyncConfig() {
+      try {
+        localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncCfg));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // Toast & Helpers
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-slate-900 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyText(text, label = '텍스트') {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`${label} 복사됨`, 'success')).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${label} 복사됨`, 'success');
+      } catch (e) {
+        showToast('복사 실패', 'error');
+      }
+      ta.remove();
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCompanyName(companyId) {
+      const c = state.companies.find(x => x.id === companyId);
+      return c ? c.name : '미지정';
+    }
+
+    function daysSince(dateStr) {
+      if (!dateStr) return null;
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return null;
+      const diff = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+      return diff;
+    }
+
+    function statusBadgeClass(status) {
+      if (status.startsWith('1.') || status.startsWith('2.')) return 'bg-slate-100 text-slate-700';
+      if (status.startsWith('3.') || status.startsWith('4.')) return 'bg-amber-50 text-amber-700 border border-amber-200/70';
+      if (status.startsWith('5.')) return 'bg-indigo-50 text-indigo-700 border border-indigo-200/70';
+      if (status.startsWith('6.') || status.startsWith('4. 오픈')) return 'bg-emerald-50 text-emerald-700 border border-emerald-200/70';
+      if (status.includes('보류')) return 'bg-slate-100 text-slate-500';
+      return 'bg-blue-50 text-blue-700';
+    }
+
+    function priorityBadgeClass(p) {
+      if (p === '긴급') return 'bg-rose-50 text-rose-700 border border-rose-200';
+      if (p === '높음') return 'bg-orange-50 text-orange-700 border border-orange-200';
+      if (p === '보통') return 'bg-amber-50 text-amber-700 border border-amber-200';
+      return 'bg-slate-100 text-slate-600';
+    }
+
+    function priorityRank(p) {
+      return { '긴급': 1, '높음': 2, '보통': 3, '낮음': 4 }[p] || 5;
+    }
+
+    // =========================================================================
+    // Supabase Real-Time Sync Engine
+    // =========================================================================
+    async function pushRecordToCloud(kind, record) {
+      if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
+      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_records`, {
+          method: 'POST',
+          headers: {
+            'apikey': syncCfg.anonKey,
+            'Authorization': `Bearer ${syncCfg.anonKey}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            id: record.id,
+            kind,
+            payload: record,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error('Sync push failed');
+        syncCfg.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        saveSyncConfig();
+        updateSyncIndicator();
+      } catch (e) {
+        showToast('클라우드 전송 오류 (로컬에는 저장됨)', 'error');
+      }
+    }
+
+    async function deleteRecordFromCloud(id) {
+      if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
+      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      try {
+        await fetch(`${baseUrl}/rest/v1/workspace_records?id=eq.${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: {
+            'apikey': syncCfg.anonKey,
+            'Authorization': `Bearer ${syncCfg.anonKey}`
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function pullAllFromCloud(silent = true) {
+      if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey || isSyncing) return;
+      isSyncing = true;
+      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_records?select=id,kind,payload,updated_at`, {
+          headers: {
+            'apikey': syncCfg.anonKey,
+            'Authorization': `Bearer ${syncCfg.anonKey}`
+          }
+        });
+        if (!res.ok) throw new Error('Fetch failed');
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          const next = { companies: [], projects: [], logs: [], todos: [] };
+          rows.forEach(r => {
+            if (next[r.kind] && r.payload) next[r.kind].push(r.payload);
+          });
+          state = next;
+          saveLocalData();
+          renderApp();
+          if (activeDrawerCompanyId) renderCompanyDrawer(activeDrawerCompanyId);
+        }
+        syncCfg.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        saveSyncConfig();
+        updateSyncIndicator();
+        if (!silent) showToast('클라우드 동기화 완료', 'success');
+      } catch (e) {
+        if (!silent) showToast('클라우드 연결 실패: URL/키를 확인하세요', 'error');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    async function pushAllLocalToCloud() {
+      if (!syncCfg.enabled || !syncCfg.url || !syncCfg.anonKey) return;
+      const baseUrl = syncCfg.url.replace(/\/+$/, '');
+      const batch = [];
+      ['companies', 'projects', 'logs', 'todos'].forEach(kind => {
+        state[kind].forEach(item => {
+          batch.push({
+            id: item.id,
+            kind,
+            payload: item,
+            updated_at: item.updatedAt || new Date().toISOString()
+          });
+        });
+      });
+      if (batch.length === 0) return;
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/workspace_records`, {
+          method: 'POST',
+          headers: {
+            'apikey': syncCfg.anonKey,
+            'Authorization': `Bearer ${syncCfg.anonKey}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify(batch)
+        });
+        if (!res.ok) throw new Error('Batch push failed');
+        showToast('현재 데이터를 클라우드에 업로드했습니다', 'success');
+      } catch (e) {
+        showToast('클라우드 업로드 실패', 'error');
+      }
+    }
+
+    function startSyncPolling() {
+      if (syncTimer) clearInterval(syncTimer);
+      if (syncCfg.enabled && syncCfg.url && syncCfg.anonKey) {
+        pullAllFromCloud(true);
+        syncTimer = setInterval(() => pullAllFromCloud(true), 6000);
+      }
+    }
+
+    function updateSyncIndicator() {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      const sub = document.getElementById('sync-sub');
+      const btnNow = document.getElementById('btn-sync-now');
+      const mDot = document.getElementById('mobile-sync-dot');
+      const mText = document.getElementById('mobile-sync-text');
+
+      if (syncCfg.enabled && syncCfg.url && syncCfg.anonKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        label.textContent = '실시간 동기화 중';
+        sub.textContent = syncCfg.lastSyncedAt ? `최근 동기화: ${syncCfg.lastSyncedAt}` : 'PC · 모바일 자동 동기화 활성';
+        btnNow.classList.remove('hidden');
+        mDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        mText.textContent = '실시간 동기화';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = '로컬 모드';
+        sub.textContent = '클라우드 연결 시 PC·모바일 실시간 동기화';
+        btnNow.classList.add('hidden');
+        mDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        mText.textContent = '로컬 모드';
+      }
+    }
+
+    function commitChange(kind, record) {
+      record.updatedAt = new Date().toISOString();
+      saveLocalData();
+      pushRecordToCloud(kind, record);
+      renderApp();
+      if (activeDrawerCompanyId) renderCompanyDrawer(activeDrawerCompanyId);
+    }
+
+    function commitDelete(kind, id) {
+      state[kind] = state[kind].filter(x => x.id !== id);
+      saveLocalData();
+      deleteRecordFromCloud(id);
+      if (activeDrawerCompanyId === id) closeDrawer();
+      renderApp();
+    }
+
+    // =========================================================================
+    // Navigation & Main Render
+    // =========================================================================
+    function setTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white shadow-sm transition-colors'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors';
+      });
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold text-indigo-600 bg-indigo-50/70'
+          : 'mnav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-medium text-slate-500';
+      });
+      renderApp();
+    }
+
+    function updateBadges() {
+      document.getElementById('badge-companies').textContent = state.companies.length;
+      document.getElementById('badge-projects').textContent = state.projects.filter(p => !p.stage.includes('오픈완료') && !p.stage.includes('보류')).length;
+      document.getElementById('badge-logs').textContent = state.logs.filter(l => l.followUp).length;
+      document.getElementById('badge-todos').textContent = state.todos.filter(t => !t.done).length;
+    }
+
+    function renderApp() {
+      updateBadges();
+      updateSyncIndicator();
+      const container = document.getElementById('view-container');
+      if (activeTab === 'dashboard') container.innerHTML = renderDashboard();
+      else if (activeTab === 'companies') container.innerHTML = renderCompaniesView();
+      else if (activeTab === 'projects') container.innerHTML = renderProjectsView();
+      else if (activeTab === 'logs') container.innerHTML = renderLogsView();
+      else if (activeTab === 'todos') container.innerHTML = renderTodosView();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // View 1: Dashboard
+    // =========================================================================
+    function renderDashboard() {
+      const activeCompanies = state.companies.filter(c => !c.status.startsWith('6.') && !c.status.startsWith('7.'));
+      const pendingDelivery = state.companies.filter(c => (c.status.startsWith('3.') || c.status.startsWith('4.') || c.status.startsWith('5.')) || (c.merchantNo && !c.delivered));
+      const activeProjects = state.projects.filter(p => !p.stage.startsWith('4.') && !p.stage.startsWith('5.'));
+      const pendingTodos = [...state.todos.filter(t => !t.done)].sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
+      const followUpLogs = state.logs.filter(l => l.followUp);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-xl md:text-2xl font-bold text-slate-900">오늘의 영업 · PM 현황</h2>
+              <p class="text-xs md:text-sm text-slate-500 mt-0.5">데드라인 없이 진행 상태와 우선순위만 빠르게 확인하세요.</p>
+            </div>
+            <div class="hidden sm:flex items-center gap-2">
+              <button onclick="openLogModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="message-square-plus" class="w-4 h-4 text-indigo-600"></i>소통 기록
+              </button>
+              <button onclick="openTodoModal()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>투두 추가
+              </button>
+              <button onclick="openCompanyModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="building-2" class="w-4 h-4"></i>신규 업체
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div onclick="setTab('companies')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition-colors">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                <span>진행 중 업체</span>
+                <i data-lucide="building-2" class="w-4 h-4 text-indigo-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900">${activeCompanies.length}<span class="text-xs font-normal text-slate-400 ml-1">곳</span></div>
+            </div>
+            <div onclick="companyUndeliveredOnly=true; setTab('companies')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-300 transition-colors">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                <span>계약 · 발급 대기</span>
+                <i data-lucide="key-round" class="w-4 h-4 text-amber-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900">${pendingDelivery.length}<span class="text-xs font-normal text-slate-400 ml-1">건</span></div>
+            </div>
+            <div onclick="setTab('projects')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-blue-300 transition-colors">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                <span>진행 중 프로젝트</span>
+                <i data-lucide="rocket" class="w-4 h-4 text-blue-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900">${activeProjects.length}<span class="text-xs font-normal text-slate-400 ml-1">건</span></div>
+            </div>
+            <div onclick="setTab('todos')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-rose-300 transition-colors">
+              <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                <span>남은 투두</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-rose-500"></i>
+              </div>
+              <div class="text-2xl font-bold text-slate-900">${pendingTodos.length}<span class="text-xs font-normal text-slate-400 ml-1">개</span></div>
+            </div>
+          </div>
+
+          <!-- 2-Column Focus Area -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Left: Priority Todos -->
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                  <h3 class="text-sm font-bold text-slate-900">지금 처리할 투두</h3>
+                </div>
+                <button onclick="openTodoModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ 추가</button>
+              </div>
+              <div class="divide-y divide-slate-100 flex-1">
+                ${pendingTodos.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-400">남은 할 일이 없습니다.</div>
+                ` : pendingTodos.slice(0, 6).map(t => `
+                  <div class="px-5 py-3.5 flex items-start gap-3 hover:bg-slate-50/70 transition-colors">
+                    <button onclick="toggleTodo('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border-2 border-slate-300 hover:border-indigo-500 flex items-center justify-center shrink-0 transition-colors" aria-label="완료 토글"></button>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-medium text-slate-800 leading-snug">${escapeHtml(t.title)}</p>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span class="text-[11px] px-2 py-0.5 rounded-md font-medium ${priorityBadgeClass(t.priority)}">${escapeHtml(t.priority)}</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(t.category)}</span>
+                        ${t.companyId ? `<button onclick="openCompanyDrawer('${t.companyId}')" class="text-[11px] text-indigo-600 hover:underline font-medium">${escapeHtml(getCompanyName(t.companyId))}</button>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+
+            <!-- Right: Pending Contract & ID Issuance -->
+            <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                  <h3 class="text-sm font-bold text-slate-900">계약 · ID 발급 대기 업체</h3>
+                </div>
+                <button onclick="setTab('companies')" class="text-xs font-semibold text-slate-500 hover:text-slate-800">전체보기</button>
+              </div>
+              <div class="divide-y divide-slate-100 flex-1">
+                ${pendingDelivery.length === 0 ? `
+                  <div class="p-8 text-center text-xs text-slate-400">대기 중인 업체가 없습니다.</div>
+                ` : pendingDelivery.map(c => `
+                  <div onclick="openCompanyDrawer('${c.id}')" class="cursor-pointer px-5 py-3.5 hover:bg-slate-50/70 transition-colors flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(c.name)}</p>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(c.bizType)}</span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                        <span class="px-2 py-0.5 rounded-md text-[11px] font-medium ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
+                        ${c.merchantNo ? `<span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">${escapeHtml(c.merchantNo)}</span>` : '<span class="text-[11px] text-slate-400">가맹점번호 미발급</span>'}
+                      </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+
+          <!-- Follow-up Needed Logs -->
+          <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                <h3 class="text-sm font-bold text-slate-900">후속 조치가 필요한 문의 · 회의록</h3>
+              </div>
+              <button onclick="openLogModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">+ 새 소통 기록</button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${followUpLogs.length === 0 ? `
+                <div class="p-6 text-center text-xs text-slate-400">후속 조치가 필요한 문의가 없습니다.</div>
+              ` : followUpLogs.map(l => `
+                <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-medium">${escapeHtml(l.channel)}</span>
+                      <span class="text-sm font-semibold text-slate-800">${escapeHtml(l.title)}</span>
+                      ${l.companyId ? `<button onclick="openCompanyDrawer('${l.companyId}')" class="text-xs text-indigo-600 hover:underline font-medium">${escapeHtml(getCompanyName(l.companyId))}</button>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-1">${escapeHtml(l.summary)}</p>
+                  </div>
+                  <button onclick="toggleLogFollowUp('${l.id}')" class="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-700 text-xs font-medium text-slate-600 transition-colors">
+                    조치 완료
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 2: Companies Master
+    // =========================================================================
+    function renderCompaniesView() {
+      const filtered = state.companies.filter(c => {
+        const q = companySearch.trim().toLowerCase();
+        const matchSearch = !q ||
+          c.name.toLowerCase().includes(q) ||
+          (c.merchantNo || '').toLowerCase().includes(q) ||
+          (c.issuedId || '').toLowerCase().includes(q) ||
+          (c.contactName || '').toLowerCase().includes(q);
+        const matchStatus = companyStatusFilter === 'ALL' || c.status === companyStatusFilter;
+        const matchUndelivered = !companyUndeliveredOnly || (!c.delivered && !c.status.startsWith('6.') && !c.status.startsWith('7.'));
+        return matchSearch && matchStatus && matchUndelivered;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">업체 마스터 (계약 · 발급 · 서류)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">업체를 클릭하면 사업자등록증·계약서 첨부, 가맹점번호 복사, 소통 이력을 한눈에 볼 수 있습니다.</p>
+            </div>
+            <button onclick="openCompanyModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>신규 업체 등록
+            </button>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" value="${escapeHtml(companySearch)}" oninput="companySearch=this.value; renderApp();" placeholder="업체명, 가맹점번호, 발급 ID, 담당자 검색..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer select-none bg-slate-50/50">
+                <input type="checkbox" ${companyUndeliveredOnly ? 'checked' : ''} onchange="companyUndeliveredOnly=this.checked; renderApp();" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                <span>전달 미완료만 보기</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <button onclick="companyStatusFilter='ALL'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${companyStatusFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">전체</button>
+              ${COMPANY_STATUSES.map(st => `
+                <button onclick="companyStatusFilter='${st}'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${companyStatusFilter === st ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(st)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Company Cards Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.length === 0 ? `
+              <div class="md:col-span-2 bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">
+                조건에 맞는 업체가 없습니다.
+              </div>
+            ` : filtered.map(c => {
+              const days = daysSince(c.lastContactDate);
+              const noContactAlert = !c.status.startsWith('6.') && !c.status.startsWith('7.') && days !== null && days >= 7;
+              return `
+                <div onclick="openCompanyDrawer('${c.id}')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <h3 class="text-base font-bold text-slate-900 truncate">${escapeHtml(c.name)}</h3>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(c.bizType)}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(c.contactName || '담당자 미입력')} ${c.contactPhone ? '· ' + escapeHtml(c.contactPhone) : ''}</p>
+                      </div>
+                      <span class="text-[11px] px-2.5 py-1 rounded-lg font-semibold shrink-0 ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                      <div>
+                        <span class="text-[10px] text-slate-400 block">가맹점번호</span>
+                        <span class="font-mono font-semibold text-slate-800">${escapeHtml(c.merchantNo || '-')}</span>
+                      </div>
+                      <div>
+                        <span class="text-[10px] text-slate-400 block">발급 ID</span>
+                        <span class="font-mono font-semibold text-slate-800">${escapeHtml(c.issuedId || '-')}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px]">
+                    <div class="flex items-center gap-2 text-slate-500">
+                      <span class="flex items-center gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i>파일 ${(c.files || []).length}</span>
+                      <span>·</span>
+                      <span>서류 ${(c.docs || []).length}/${DOC_OPTIONS.length}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      ${noContactAlert ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold">${days}일 무소통</span>` : ''}
+                      ${c.delivered ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">전달완료</span>` : `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-medium">전달대기</span>`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 3: Projects PM
+    // =========================================================================
+    function renderProjectsView() {
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">프로젝트 PM</h2>
+              <p class="text-xs text-slate-500 mt-0.5">기획서·산출물 파일과 진행 단계를 업체별로 관리합니다.</p>
+            </div>
+            <button onclick="openProjectModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>새 프로젝트
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.projects.length === 0 ? `
+              <div class="md:col-span-2 bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">
+                등록된 프로젝트가 없습니다.
+              </div>
+            ` : state.projects.map(p => {
+              const relatedTodos = state.todos.filter(t => t.companyId && t.companyId === p.companyId);
+              const doneCount = relatedTodos.filter(t => t.done).length;
+              const pct = relatedTodos.length ? Math.round((doneCount / relatedTodos.length) * 100) : 0;
+              return `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between gap-4">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="text-[11px] font-semibold text-indigo-600">${escapeHtml(getCompanyName(p.companyId))}</span>
+                        <h3 class="text-base font-bold text-slate-900 mt-0.5">${escapeHtml(p.title)}</h3>
+                      </div>
+                      <span class="text-[11px] px-2 py-0.5 rounded-md font-medium shrink-0 ${priorityBadgeClass(p.priority)}">${escapeHtml(p.priority)}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">${escapeHtml(p.summary || '요약 없음')}</p>
+
+                    <div class="mt-3 flex items-center gap-2">
+                      <select onchange="updateProjectStage('${p.id}', this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:border-indigo-500">
+                        ${PROJECT_STAGES.map(st => `<option value="${st}" ${p.stage === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+                      </select>
+                      <button onclick="openProjectModal('${p.id}')" class="text-xs text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100">수정</button>
+                      <button onclick="commitDelete('projects', '${p.id}')" class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 ml-auto">삭제</button>
+                    </div>
+                  </div>
+
+                  <!-- Files & Progress -->
+                  <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>연계 투두 진척률 (${doneCount}/${relatedTodos.length})</span>
+                      <span class="font-semibold text-slate-700">${pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full bg-indigo-600 rounded-full transition-all" style="width:${pct}%"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                      <div class="flex flex-wrap gap-1.5">
+                        ${(p.files || []).map(f => `
+                          <button onclick="downloadAttachment('projects','${p.id}','${f.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-[11px] text-slate-700">
+                            <i data-lucide="file-text" class="w-3 h-3 text-indigo-500"></i>${escapeHtml(f.name)}
+                          </button>
+                        `).join('')}
+                      </div>
+                      <label class="cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 shrink-0">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>파일 추가
+                        <input type="file" class="hidden" onchange="handleFileAttach(event, 'projects', '${p.id}')" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 4: Communication & Meeting Logs
+    // =========================================================================
+    function renderLogsView() {
+      const sorted = [...state.logs]
+        .filter(l => !logFollowUpOnly || l.followUp)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">소통 · 회의록 로그</h2>
+              <p class="text-xs text-slate-500 mt-0.5">전화, 카톡, 이메일, 미팅 내역과 회의록 파일을 누적 기록합니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" ${logFollowUpOnly ? 'checked' : ''} onchange="logFollowUpOnly=this.checked; renderApp();" class="rounded text-indigo-600" />
+                <span>후속 조치 필요만</span>
+              </label>
+              <button onclick="openLogModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i>기록 추가
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            ${sorted.length === 0 ? `
+              <div class="bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center text-sm text-slate-400">
+                표시할 소통 기록이 없습니다.
+              </div>
+            ` : sorted.map(l => `
+              <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-2.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-[11px] font-mono text-slate-400">${escapeHtml(l.date)}</span>
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${escapeHtml(l.channel)}</span>
+                      ${l.companyId ? `<button onclick="openCompanyDrawer('${l.companyId}')" class="text-xs font-semibold text-indigo-600 hover:underline">${escapeHtml(getCompanyName(l.companyId))}</button>` : ''}
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(l.title)}</h3>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="toggleLogFollowUp('${l.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${l.followUp ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-500'}">
+                      ${l.followUp ? '후속조치 필요' : '조치완료'}
+                    </button>
+                    <button onclick="commitDelete('logs', '${l.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" aria-label="삭제">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(l.summary)}</p>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(l.files || []).map(f => `
+                      <button onclick="downloadAttachment('logs','${l.id}','${f.id}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-[11px] text-slate-700">
+                        <i data-lucide="file-text" class="w-3 h-3 text-indigo-500"></i>${escapeHtml(f.name)}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <label class="cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 shrink-0">
+                    <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>회의록 첨부
+                    <input type="file" class="hidden" onchange="handleFileAttach(event, 'logs', '${l.id}')" />
+                  </label>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // View 5: Todos
+    // =========================================================================
+    function renderTodosView() {
+      const list = [...state.todos]
+        .filter(t => todoFilter === 'all' ? true : todoFilter === 'done' ? t.done : !t.done)
+        .sort((a, b) => (a.done - b.done) || (priorityRank(a.priority) - priorityRank(b.priority)));
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">통합 투두리스트</h2>
+              <p class="text-xs text-slate-500 mt-0.5">마감일 압박 없이 우선순위와 업체별 할 일만 깔끔하게 처리하세요.</p>
+            </div>
+            <button onclick="openTodoModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>할 일 추가
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="todoFilter='pending'; renderApp();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ${todoFilter === 'pending' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}">할 일 (${state.todos.filter(t => !t.done).length})</button>
+            <button onclick="todoFilter='done'; renderApp();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ${todoFilter === 'done' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}">완료됨 (${state.todos.filter(t => t.done).length})</button>
+            <button onclick="todoFilter='all'; renderApp();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ${todoFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}">전체</button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm divide-y divide-slate-100">
+            ${list.length === 0 ? `
+              <div class="p-10 text-center text-sm text-slate-400">해당하는 할 일이 없습니다.</div>
+            ` : list.map(t => `
+              <div class="px-4 py-3.5 flex items-start gap-3 hover:bg-slate-50/70">
+                <button onclick="toggleTodo('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors ${t.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-indigo-500'}">
+                  ${t.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                </button>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</p>
+                  ${t.memo ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(t.memo)}</p>` : ''}
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span class="text-[11px] px-2 py-0.5 rounded-md font-medium ${priorityBadgeClass(t.priority)}">${escapeHtml(t.priority)}</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(t.category)}</span>
+                    ${t.companyId ? `<button onclick="openCompanyDrawer('${t.companyId}')" class="text-[11px] font-semibold text-indigo-600 hover:underline">${escapeHtml(getCompanyName(t.companyId))}</button>` : ''}
+                  </div>
+                </div>
+                <button onclick="commitDelete('todos', '${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" aria-label="삭제">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // Company Detail Drawer
+    // =========================================================================
+    function openCompanyDrawer(companyId) {
+      activeDrawerCompanyId = companyId;
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      renderCompanyDrawer(companyId);
+    }
+
+    function closeDrawer() {
+      activeDrawerCompanyId = null;
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+    }
+
+    function renderCompanyDrawer(companyId) {
+      const c = state.companies.find(x => x.id === companyId);
+      if (!c) return closeDrawer();
+
+      document.getElementById('drawer-badge').textContent = c.bizType;
+      document.getElementById('drawer-title').textContent = c.name;
+
+      const compLogs = state.logs.filter(l => l.companyId === c.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const compTodos = state.todos.filter(t => t.companyId === c.id);
+
+      document.getElementById('drawer-body').innerHTML = `
+        <!-- Status & Delivery Toggle -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-slate-600">진행 상태</label>
+            <select onchange="updateCompanyField('${c.id}', 'status', this.value)" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800">
+              ${COMPANY_STATUSES.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+            <span class="text-xs font-semibold text-slate-600">ID · 가맹점번호 고객 전달 완료</span>
+            <button onclick="updateCompanyField('${c.id}', 'delivered', ${!c.delivered})" class="px-3 py-1 rounded-full text-xs font-semibold transition-colors ${c.delivered ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">
+              ${c.delivered ? '✅ 전달 완료' : '⏳ 전달 대기'}
+            </button>
+          </div>
+        </div>
+
+        <!-- Merchant No & Issued ID -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-slate-500">가맹점번호</span>
+              ${c.merchantNo ? `<button onclick="copyText('${escapeHtml(c.merchantNo)}', '가맹점번호')" class="text-[11px] text-indigo-600 font-semibold hover:underline">복사</button>` : ''}
+            </div>
+            <input type="text" value="${escapeHtml(c.merchantNo || '')}" onchange="updateCompanyField('${c.id}', 'merchantNo', this.value)" placeholder="예: MID-20260115" class="w-full text-sm font-mono font-semibold text-slate-900 bg-transparent focus:outline-none border-b border-transparent focus:border-indigo-400" />
+          </div>
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold text-slate-500">발급 ID</span>
+              ${c.issuedId ? `<button onclick="copyText('${escapeHtml(c.issuedId)}', '발급 ID')" class="text-[11px] text-indigo-600 font-semibold hover:underline">복사</button>` : ''}
+            </div>
+            <input type="text" value="${escapeHtml(c.issuedId || '')}" onchange="updateCompanyField('${c.id}', 'issuedId', this.value)" placeholder="예: client_admin01" class="w-full text-sm font-mono font-semibold text-slate-900 bg-transparent focus:outline-none border-b border-transparent focus:border-indigo-400" />
+          </div>
+        </div>
+
+        <!-- Contact & Memo -->
+        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-800">담당자 및 메모</span>
+            <button onclick="openCompanyModal('${c.id}')" class="text-indigo-600 font-semibold hover:underline">기본정보 수정</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-slate-600">
+            <div><span class="text-slate-400 block text-[10px]">담당자</span>${escapeHtml(c.contactName || '-')}</div>
+            <div><span class="text-slate-400 block text-[10px]">연락처</span>${escapeHtml(c.contactPhone || '-')}</div>
+            <div><span class="text-slate-400 block text-[10px]">이메일</span>${escapeHtml(c.contactEmail || '-')}</div>
+          </div>
+          <p class="text-slate-700 bg-slate-50 p-2.5 rounded-xl leading-relaxed">${escapeHtml(c.memo || '메모 없음')}</p>
+        </div>
+
+        <!-- Required Docs Checklist -->
+        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
+          <span class="text-xs font-bold text-slate-800 block">필수 서류 수취 체크</span>
+          <div class="grid grid-cols-2 gap-2">
+            ${DOC_OPTIONS.map(doc => {
+              const checked = (c.docs || []).includes(doc);
+              return `
+                <label class="flex items-center gap-2 p-2 rounded-xl border ${checked ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-slate-200 text-slate-600'} text-xs font-medium cursor-pointer">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCompanyDoc('${c.id}', '${doc}')" class="rounded text-emerald-600" />
+                  <span>${escapeHtml(doc)}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Attached Files -->
+        <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">보관 파일 (사업자등록증 · 계약서 등)</span>
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold flex items-center gap-1">
+              <i data-lucide="upload" class="w-3 h-3"></i>파일 올리기
+              <input type="file" class="hidden" onchange="handleFileAttach(event, 'companies', '${c.id}')" />
+            </label>
+          </div>
+          <div class="space-y-1.5">
+            ${(c.files || []).length === 0 ? `<p class="text-xs text-slate-400">첨부된 파일이 없습니다.</p>` : c.files.map(f => `
+              <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                <button onclick="downloadAttachment('companies','${c.id}','${f.id}')" class="flex items-center gap-2 text-slate-700 hover:text-indigo-600 font-medium truncate">
+                  <i data-lucide="file-text" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+                  <span class="truncate">${escapeHtml(f.name)}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">(${escapeHtml(f.size)})</span>
+                </button>
+                <button onclick="removeAttachment('companies','${c.id}','${f.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Company History & Todos -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">이 업체의 소통 · 회의록 (${compLogs.length})</span>
+            <button onclick="openLogModal('${c.id}')" class="text-[11px] font-semibold text-indigo-600">+ 소통 기록</button>
+          </div>
+          ${compLogs.length === 0 ? `<p class="text-xs text-slate-400">기록된 소통 내역이 없습니다.</p>` : compLogs.map(l => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800">${escapeHtml(l.title)}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${escapeHtml(l.date)}</span>
+              </div>
+              <p class="text-slate-600">${escapeHtml(l.summary)}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">이 업체의 할 일 (${compTodos.length})</span>
+            <button onclick="openTodoModal('${c.id}')" class="text-[11px] font-semibold text-indigo-600">+ 투두 추가</button>
+          </div>
+          ${compTodos.map(t => `
+            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
+              <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}')" class="rounded text-emerald-600" />
+              <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'} flex-1">${escapeHtml(t.title)}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${priorityBadgeClass(t.priority)}">${escapeHtml(t.priority)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 flex justify-end">
+          <button onclick="commitDelete('companies', '${c.id}')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50">이 업체 삭제</button>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // Mutations & File Attachments
+    // =========================================================================
+    function updateCompanyField(id, field, val) {
+      const c = state.companies.find(x => x.id === id);
+      if (!c) return;
+      c[field] = val;
+      commitChange('companies', c);
+      showToast('저장되었습니다', 'success');
+    }
+
+    function toggleCompanyDoc(id, docName) {
+      const c = state.companies.find(x => x.id === id);
+      if (!c) return;
+      c.docs = c.docs || [];
+      if (c.docs.includes(docName)) c.docs = c.docs.filter(d => d !== docName);
+      else c.docs.push(docName);
+      commitChange('companies', c);
+    }
+
+    function updateProjectStage(id, stage) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+      p.stage = stage;
+      commitChange('projects', p);
+      showToast('프로젝트 단계 변경됨', 'success');
+    }
+
+    function toggleTodo(id) {
+      const t = state.todos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      commitChange('todos', t);
+    }
+
+    function toggleLogFollowUp(id) {
+      const l = state.logs.find(x => x.id === id);
+      if (!l) return;
+      l.followUp = !l.followUp;
+      commitChange('logs', l);
+    }
+
+    function handleFileAttach(event, kind, recordId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 1.5 * 1024 * 1024) {
+        showToast('브라우저 저장 한도상 1.5MB 이하 파일만 첨부 가능합니다', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rec = state[kind].find(x => x.id === recordId);
+        if (!rec) return;
+        rec.files = rec.files || [];
+        rec.files.push({
+          id: uid('file'),
+          name: file.name,
+          size: Math.max(1, Math.round(file.size / 1024)) + ' KB',
+          type: file.type,
+          uploadedAt: todayStr(),
+          dataUrl: reader.result
+        });
+        commitChange(kind, rec);
+        showToast(`${file.name} 첨부 완료`, 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadAttachment(kind, recordId, fileId) {
+      const rec = state[kind].find(x => x.id === recordId);
+      const f = rec && (rec.files || []).find(x => x.id === fileId);
+      if (!f) return;
+      if (!f.dataUrl) {
+        showToast('예시 파일입니다. 실제 파일을 올려 테스트해 보세요.', 'info');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = f.dataUrl;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function removeAttachment(kind, recordId, fileId) {
+      const rec = state[kind].find(x => x.id === recordId);
+      if (!rec) return;
+      rec.files = (rec.files || []).filter(x => x.id !== fileId);
+      commitChange(kind, rec);
+    }
+
+    // =========================================================================
+    // Modals (Company / Project / Log / Todo / Sync Settings)
+    // =========================================================================
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function openCompanyModal(editId = null) {
+      const c = editId ? state.companies.find(x => x.id === editId) : null;
+      openModal(c ? '업체 정보 수정' : '신규 업체 등록', `
+        <form id="form-company" class="space-y-3.5 text-xs">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">업체명 *</label>
+            <input name="name" required value="${escapeHtml(c ? c.name : '')}" placeholder="예: (주)미래유통" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">사업자 구분</label>
+              <select name="bizType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${['법인', '개인사업자', '기타'].map(t => `<option ${c && c.bizType === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">진행 상태</label>
+              <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${COMPANY_STATUSES.map(st => `<option ${c && c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">가맹점번호</label>
+              <input name="merchantNo" value="${escapeHtml(c ? c.merchantNo : '')}" placeholder="MID-..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">발급 ID</label>
+              <input name="issuedId" value="${escapeHtml(c ? c.issuedId : '')}" placeholder="admin_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">담당자</label>
+              <input name="contactName" value="${escapeHtml(c ? c.contactName : '')}" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">연락처</label>
+              <input name="contactPhone" value="${escapeHtml(c ? c.contactPhone : '')}" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">이메일</label>
+              <input name="contactEmail" value="${escapeHtml(c ? c.contactEmail : '')}" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">특이사항 / 메모</label>
+            <textarea name="memo" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${escapeHtml(c ? c.memo : '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">저장</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('form-company').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const rec = c ? c : { id: uid('cmp'), docs: [], delivered: false, files: [], lastContactDate: todayStr() };
+        rec.name = fd.get('name').trim();
+        rec.bizType = fd.get('bizType');
+        rec.status = fd.get('status');
+        rec.merchantNo = fd.get('merchantNo').trim();
+        rec.issuedId = fd.get('issuedId').trim();
+        rec.contactName = fd.get('contactName').trim();
+        rec.contactPhone = fd.get('contactPhone').trim();
+        rec.contactEmail = fd.get('contactEmail').trim();
+        rec.memo = fd.get('memo').trim();
+        if (!c) state.companies.unshift(rec);
+        commitChange('companies', rec);
+        closeModal();
+        showToast(c ? '업체 수정 완료' : '신규 업체 등록됨', 'success');
+      });
+    }
+
+    function openProjectModal(editId = null) {
+      const p = editId ? state.projects.find(x => x.id === editId) : null;
+      openModal(p ? '프로젝트 수정' : '새 프로젝트 등록', `
+        <form id="form-project" class="space-y-3.5 text-xs">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">프로젝트명 *</label>
+            <input name="title" required value="${escapeHtml(p ? p.title : '')}" placeholder="예: 신규 가맹점 API 연동" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">연결 업체</label>
+              <select name="companyId" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="">미지정</option>
+                ${state.companies.map(c => `<option value="${c.id}" ${p && p.companyId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">우선순위</label>
+              <select name="priority" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${PRIORITIES.map(pr => `<option ${p && p.priority === pr ? 'selected' : ''}>${pr}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">PM 단계</label>
+            <select name="stage" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+              ${PROJECT_STAGES.map(st => `<option ${p && p.stage === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">핵심 요약</label>
+            <textarea name="summary" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${escapeHtml(p ? p.summary : '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">저장</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('form-project').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const rec = p ? p : { id: uid('prj'), files: [] };
+        rec.title = fd.get('title').trim();
+        rec.companyId = fd.get('companyId');
+        rec.priority = fd.get('priority');
+        rec.stage = fd.get('stage');
+        rec.summary = fd.get('summary').trim();
+        if (!p) state.projects.unshift(rec);
+        commitChange('projects', rec);
+        closeModal();
+        showToast('프로젝트 저장됨', 'success');
+      });
+    }
+
+    function openLogModal(presetCompanyId = '') {
+      openModal('소통 · 회의록 기록', `
+        <form id="form-log" class="space-y-3.5 text-xs">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">핵심 안건 *</label>
+            <input name="title" required placeholder="예: 정산 계좌 변경 요청 응대" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">연결 업체</label>
+              <select name="companyId" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="">미지정</option>
+                ${state.companies.map(c => `<option value="${c.id}" ${presetCompanyId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">소통 채널</label>
+              <select name="channel" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${LOG_CHANNELS.map(ch => `<option>${ch}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">요약 및 결정사항</label>
+            <textarea name="summary" rows="3" placeholder="논의 내용 및 안내 사항을 입력하세요" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input type="checkbox" name="followUp" class="rounded text-indigo-600" />
+            <span>후속 조치가 필요함 (홈 대시보드에 표시)</span>
+          </label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">기록 저장</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('form-log').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const rec = {
+          id: uid('log'),
+          title: fd.get('title').trim(),
+          date: todayStr(),
+          channel: fd.get('channel'),
+          companyId: fd.get('companyId'),
+          followUp: fd.get('followUp') === 'on',
+          summary: fd.get('summary').trim(),
+          files: []
+        };
+        state.logs.unshift(rec);
+        if (rec.companyId) {
+          const cmp = state.companies.find(c => c.id === rec.companyId);
+          if (cmp) {
+            cmp.lastContactDate = rec.date;
+            commitChange('companies', cmp);
+          }
+        }
+        commitChange('logs', rec);
+        closeModal();
+        showToast('소통 기록이 저장되었습니다', 'success');
+      });
+    }
+
+    function openTodoModal(presetCompanyId = '') {
+      openModal('새 할 일 추가', `
+        <form id="form-todo" class="space-y-3.5 text-xs">
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">할 일 *</label>
+            <input name="title" required placeholder="예: 가맹점번호 발급 완료 메일 발송" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">우선순위</label>
+              <select name="priority" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${PRIORITIES.map(pr => `<option ${pr === '높음' ? 'selected' : ''}>${pr}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">업무 구분</label>
+              <select name="category" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                ${TODO_CATEGORIES.map(cat => `<option>${cat}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">연결 업체</label>
+              <select name="companyId" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="">미지정</option>
+                ${state.companies.map(c => `<option value="${c.id}" ${presetCompanyId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">메모</label>
+            <input name="memo" placeholder="참고 사항" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">취소</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">추가</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('form-todo').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const rec = {
+          id: uid('todo'),
+          title: fd.get('title').trim(),
+          done: false,
+          priority: fd.get('priority'),
+          category: fd.get('category'),
+          companyId: fd.get('companyId'),
+          memo: fd.get('memo').trim()
+        };
+        state.todos.unshift(rec);
+        commitChange('todos', rec);
+        closeModal();
+        showToast('할 일이 추가되었습니다', 'success');
+      });
+    }
+
+    function openSyncModal() {
+      const sqlSnippet = `create table if not exists workspace_records (\n  id text primary key,\n  kind text not null,\n  payload jsonb not null,\n  updated_at timestamptz default now()\n);\nalter table workspace_records disable row level security;`;
+
+      openModal('☁️ PC · 모바일 실시간 동기화 설정 (Supabase)', `
+        <div class="space-y-4 text-xs text-slate-600">
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-900 space-y-1">
+            <p class="font-bold">무료로 PC와 모바일을 실시간 연결하는 방법</p>
+            <p class="leading-relaxed">1. <b>Supabase.com</b> 무료 프로젝트 생성 → SQL Editor에서 아래 코드 1번 실행<br/>2. Settings → API에서 <b>Project URL</b>과 <b>anon public key</b> 입력<br/>3. 이 HTML 파일을 Netlify Drop / Vercel에 올리면 PC·모바일 어디서든 내 전용 주소로 실시간 동기화됩니다.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-800">1단계: Supabase SQL 테이블 생성 코드</span>
+              <button type="button" onclick="copyText(${JSON.stringify(sqlSnippet)}, 'SQL 코드')" class="text-indigo-600 font-semibold hover:underline">복사하기</button>
+            </div>
+            <pre class="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto">${escapeHtml(sqlSnippet)}</pre>
+          </div>
+
+          <form id="form-sync" class="space-y-3 pt-2 border-t border-slate-100">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Supabase Project URL</label>
+              <input name="url" value="${escapeHtml(syncCfg.url || '')}" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Supabase Anon Public Key</label>
+              <input name="anonKey" value="${escapeHtml(syncCfg.anonKey || '')}" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+            </div>
+            <label class="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+              <input type="checkbox" name="enabled" ${syncCfg.enabled ? 'checked' : ''} class="rounded text-indigo-600" />
+              <span>실시간 클라우드 동기화 활성화</span>
+            </label>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <button type="button" onclick="pushAllLocalToCloud()" class="px-3 py-2 rounded-xl border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 font-semibold">현재 데이터 클라우드로 올리기</button>
+              <div class="flex gap-2">
+                <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">닫기</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-semibold">연결 저장</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      `);
+
+      document.getElementById('form-sync').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        syncCfg.url = fd.get('url').trim();
+        syncCfg.anonKey = fd.get('anonKey').trim();
+        syncCfg.enabled = fd.get('enabled') === 'on' && !!syncCfg.url && !!syncCfg.anonKey;
+        saveSyncConfig();
+        updateSyncIndicator();
+        startSyncPolling();
+        closeModal();
+        showToast(syncCfg.enabled ? '실시간 동기화가 활성화되었습니다' : '로컬 모드로 전환되었습니다', 'success');
+      });
+    }
+
+    // =========================================================================
+    // Event Wiring & Init
+    // =========================================================================
+    document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+    document.getElementById('drawer-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'drawer-backdrop') closeDrawer();
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    document.getElementById('btn-open-sync-desktop').addEventListener('click', openSyncModal);
+    document.getElementById('btn-open-sync-mobile').addEventListener('click', openSyncModal);
+    document.getElementById('btn-sync-now').addEventListener('click', () => pullAllFromCloud(false));
+    document.getElementById('btn-quick-add-mobile').addEventListener('click', () => openLogModal());
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workspace_backup_${todayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('백업 파일 다운로드됨', 'success');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.companies)) {
+            state = parsed;
+            saveLocalData();
+            renderApp();
+            showToast('백업 복원 완료', 'success');
+          } else {
+            showToast('올바른 백업 JSON이 아닙니다', 'error');
+          }
+        } catch (err) {
+          showToast('파일 읽기 오류', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Boot
+    setTab('dashboard');
+    startSyncPolling();
+  </script>
+</body>
+</html>
