@@ -44,36 +44,42 @@
       </div>
     </div>
 
-    <nav class="flex-1 p-3 space-y-1" id="desktop-nav">
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="desktop-nav">
       <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-        <span>홈 대시보드</span>
+        <span id="nav-label-dashboard">홈 대시보드</span>
       </button>
       <button data-tab="companies" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="building-2" class="w-4 h-4"></i>
-        <span>업체 마스터</span>
+        <span id="nav-label-companies">업체 마스터</span>
         <span id="badge-companies" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
       <button data-tab="projects" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="rocket" class="w-4 h-4"></i>
-        <span>프로젝트 PM</span>
+        <span id="nav-label-projects">프로젝트 PM</span>
         <span id="badge-projects" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
       <button data-tab="logs" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="message-square-text" class="w-4 h-4"></i>
-        <span>소통 · 회의록</span>
+        <span id="nav-label-logs">소통 · 회의록</span>
         <span id="badge-logs" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
       <button data-tab="todos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="check-square" class="w-4 h-4"></i>
-        <span>투두리스트</span>
+        <span id="nav-label-todos">투두리스트</span>
         <span id="badge-todos" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
       <button data-tab="knowledge" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
         <i data-lucide="book-open" class="w-4 h-4"></i>
-        <span>지식 아카이브</span>
+        <span id="nav-label-knowledge">지식 아카이브</span>
         <span id="badge-knowledge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
       </button>
+      <div class="pt-2 mt-2 border-t border-slate-100">
+        <button data-tab="admin" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>관리자 설정</span>
+        </button>
+      </div>
     </nav>
 
     <div class="p-4 border-t border-slate-100 space-y-2">
@@ -120,6 +126,9 @@
     <div class="flex items-center gap-1.5">
       <button id="btn-quick-add-mobile" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium flex items-center gap-1">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>빠른 기록
+      </button>
+      <button id="btn-open-admin-mobile" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="관리자 설정">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
       </button>
       <button id="btn-open-sync-mobile" class="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="동기화 설정">
         <i data-lucide="cloud-cog" class="w-4 h-4"></i>
@@ -202,39 +211,68 @@
     const STORAGE_KEY = 'sales_pm_workspace_v1';
     const SYNC_CONFIG_KEY = 'sales_pm_supabase_cfg_v1';
 
-    const COMPANY_STATUSES = [
-      '1. 문의접수',
-      '2. 견적·협의',
-      '3. 계약서 발송',
-      '4. 서명완료',
-      '5. ID·가맹점 발급',
-      '6. 전달완료(운영중)',
-      '7. 보류·종료'
-    ];
+    const DEFAULT_SETTINGS = {
+      id: 'ws_settings_v1',
+      menuLabels: {
+        dashboard: '홈 대시보드',
+        companies: '업체 마스터',
+        projects: '프로젝트 PM',
+        logs: '소통 · 회의록',
+        todos: '투두리스트',
+        knowledge: '지식 아카이브'
+      },
+      hiddenMenus: [],
+      companyStatuses: [
+        '1. 문의접수',
+        '2. 견적·협의',
+        '3. 계약서 발송',
+        '4. 서명완료',
+        '5. ID·가맹점 발급',
+        '6. 전달완료(운영중)',
+        '7. 보류·종료'
+      ],
+      channelTypes: ['온라인', '오프라인', '온오프라인'],
+      merchantTiers: ['영업채널', '일반가맹점', '대형가맹점'],
+      docOptions: ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'],
+      projectStages: [
+        '1. 기획·요건정의',
+        '2. 세팅·구축',
+        '3. 테스트·검수',
+        '4. 오픈완료',
+        '5. 보류'
+      ],
+      logChannels: ['전화', '카톡·메신저', '이메일', '미팅·회의록', '장애·CS문의'],
+      todoCategories: ['계약·서류', 'ID·가맹점 발급', '문의응대', 'PM·기획'],
+      knowledgeRules: [
+        { category: '📄 계약·법무', keywords: ['계약', '서류', '사업자등록증', '통장사본', '인감', '등기부', '날인', '특약', '위약금', '법무', '전자서명'] },
+        { category: '🔑 ID·가맹점 발급', keywords: ['가맹점', 'mid', '아이디', 'id', '발급', '계정', '어드민', '권한', '비밀번호', '로그인'] },
+        { category: '💰 정산·수수료', keywords: ['정산', '수수료', '요율', '부가세', '세금계산서', '입금', '지급', '환불', '취소', '매출'] },
+        { category: '🚀 PM·연동·기술', keywords: ['기획', '연동', 'api', '개발', '테스트', '검수', '오픈', '포스', 'pos', '단말기', '오류', '버그', '산출물'] },
+        { category: '💬 CS·영업응대', keywords: ['문의', '응대', '클레임', '민원', '영업', '미팅', '제안', '견적', '안내', '담당자'] }
+      ],
+      fallbackKnowledgeCategory: '📌 일반 업무팁',
+      customCompanyFields: []
+    };
 
-    const PROJECT_STAGES = [
-      '1. 기획·요건정의',
-      '2. 세팅·구축',
-      '3. 테스트·검수',
-      '4. 오픈완료',
-      '5. 보류'
-    ];
-
-    const CHANNEL_TYPES = ['온라인', '오프라인', '온오프라인'];
-    const MERCHANT_TIERS = ['영업채널', '일반가맹점', '대형가맹점'];
-    const DOC_OPTIONS = ['사업자등록증', '통장사본', '인감·등기부', '계약서 사본'];
-    const LOG_CHANNELS = ['전화', '카톡·메신저', '이메일', '미팅·회의록', '장애·CS문의'];
-    const TODO_CATEGORIES = ['계약·서류', 'ID·가맹점 발급', '문의응대', 'PM·기획'];
     const PRIORITIES = ['긴급', '높음', '보통', '낮음'];
     const TODO_PRIORITIES = ['긴급', '일반'];
-    const KNOWLEDGE_CATEGORIES = [
-      '📄 계약·법무',
-      '🔑 ID·가맹점 발급',
-      '💰 정산·수수료',
-      '🚀 PM·연동·기술',
-      '💬 CS·영업응대',
-      '📌 일반 업무팁'
-    ];
+
+    function getSettings() {
+      if (!state.settings) state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+      return state.settings;
+    }
+
+    function getCompanyStatuses() { return getSettings().companyStatuses || DEFAULT_SETTINGS.companyStatuses; }
+    function getChannelTypes() { return getSettings().channelTypes || DEFAULT_SETTINGS.channelTypes; }
+    function getMerchantTiers() { return getSettings().merchantTiers || DEFAULT_SETTINGS.merchantTiers; }
+    function getDocOptions() { return getSettings().docOptions || DEFAULT_SETTINGS.docOptions; }
+    function getProjectStages() { return getSettings().projectStages || DEFAULT_SETTINGS.projectStages; }
+    function getLogChannels() { return getSettings().logChannels || DEFAULT_SETTINGS.logChannels; }
+    function getTodoCategories() { return getSettings().todoCategories || DEFAULT_SETTINGS.todoCategories; }
+    function getKnowledgeCategories() {
+      const s = getSettings();
+      return [...(s.knowledgeRules || []).map(r => r.category), s.fallbackKnowledgeCategory || '📌 일반 업무팁'];
+    }
 
     const DEFAULT_DATA = {
       companies: [
@@ -399,7 +437,8 @@
           createdAt: '2026-12-09',
           updatedAt: '2026-12-09T14:00:00Z'
         }
-      ]
+      ],
+      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
     };
 
     // =========================================================================
@@ -437,6 +476,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.companies)) {
             if (!Array.isArray(parsed.knowledge)) parsed.knowledge = [];
+            if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
             return parsed;
           }
         }
@@ -547,27 +587,23 @@
 
     function autoCategorizeKnowledge(text) {
       const s = (text || '').toLowerCase();
-      const rules = [
-        { cat: '📄 계약·법무', keys: ['계약', '서류', '사업자등록증', '통장사본', '인감', '등기부', '날인', '특약', '위약금', '법무', '전자서명'] },
-        { cat: '🔑 ID·가맹점 발급', keys: ['가맹점', 'mid', '아이디', 'id', '발급', '계정', '어드민', '권한', '비밀번호', '로그인'] },
-        { cat: '💰 정산·수수료', keys: ['정산', '수수료', '요율', '부가세', '세금계산서', '입금', '지급', '환불', '취소', '매출'] },
-        { cat: '🚀 PM·연동·기술', keys: ['기획', '연동', 'api', '개발', '테스트', '검수', '오픈', '포스', 'pos', '단말기', '오류', '버그', '산출물'] },
-        { cat: '💬 CS·영업응대', keys: ['문의', '응대', '클레임', '민원', '영업', '미팅', '제안', '견적', '안내', '담당자'] }
-      ];
-      let bestCat = '📌 일반 업무팁';
+      const cfg = getSettings();
+      const rules = cfg.knowledgeRules || [];
+      let bestCat = cfg.fallbackKnowledgeCategory || '📌 일반 업무팁';
       let bestScore = 0;
       const matchedTags = [];
       rules.forEach(r => {
         let score = 0;
-        r.keys.forEach(k => {
-          if (s.includes(k)) {
+        (r.keywords || []).forEach(k => {
+          const kw = k.trim().toLowerCase();
+          if (kw && s.includes(kw)) {
             score++;
-            if (matchedTags.length < 4 && !matchedTags.includes(k)) matchedTags.push(k);
+            if (matchedTags.length < 4 && !matchedTags.includes(k.trim())) matchedTags.push(k.trim());
           }
         });
         if (score > bestScore) {
           bestScore = score;
-          bestCat = r.cat;
+          bestCat = r.category;
         }
       });
       return { category: bestCat, tags: matchedTags };
@@ -643,9 +679,10 @@
         if (!res.ok) throw new Error('Fetch failed');
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-          const next = { companies: [], projects: [], logs: [], todos: [], knowledge: [] };
+          const next = { companies: [], projects: [], logs: [], todos: [], knowledge: [], settings: state.settings || JSON.parse(JSON.stringify(DEFAULT_SETTINGS)) };
           rows.forEach(r => {
-            if (next[r.kind] && r.payload) next[r.kind].push(r.payload);
+            if (r.kind === 'settings' && r.payload) next.settings = r.payload;
+            else if (next[r.kind] && r.payload) next[r.kind].push(r.payload);
           });
           state = next;
           saveLocalData();
@@ -668,7 +705,7 @@
       const baseUrl = syncCfg.url.replace(/\/+$/, '');
       const batch = [];
       ['companies', 'projects', 'logs', 'todos', 'knowledge'].forEach(kind => {
-        state[kind].forEach(item => {
+        (state[kind] || []).forEach(item => {
           batch.push({
             id: item.id,
             kind,
@@ -677,6 +714,14 @@
           });
         });
       });
+      if (state.settings) {
+        batch.push({
+          id: state.settings.id || 'ws_settings_v1',
+          kind: 'settings',
+          payload: state.settings,
+          updated_at: new Date().toISOString()
+        });
+      }
       if (batch.length === 0) return;
       try {
         const res = await fetch(`${baseUrl}/rest/v1/workspace_records`, {
@@ -765,7 +810,22 @@
       renderApp();
     }
 
+    function applyMenuSettings() {
+      const cfg = getSettings();
+      const labels = cfg.menuLabels || DEFAULT_SETTINGS.menuLabels;
+      const hidden = cfg.hiddenMenus || [];
+      Object.keys(labels).forEach(key => {
+        const el = document.getElementById(`nav-label-${key}`);
+        if (el) el.textContent = labels[key];
+        const deskBtn = document.querySelector(`#desktop-nav button[data-tab="${key}"]`);
+        if (deskBtn) deskBtn.classList.toggle('hidden', hidden.includes(key));
+        const mobBtn = document.querySelector(`#mobile-nav button[data-tab="${key}"]`);
+        if (mobBtn) mobBtn.classList.toggle('hidden', hidden.includes(key));
+      });
+    }
+
     function updateBadges() {
+      applyMenuSettings();
       document.getElementById('badge-companies').textContent = state.companies.length;
       document.getElementById('badge-projects').textContent = state.projects.filter(p => !p.stage.includes('오픈완료') && !p.stage.includes('보류')).length;
       document.getElementById('badge-logs').textContent = state.logs.filter(l => l.followUp).length;
@@ -783,6 +843,7 @@
       else if (activeTab === 'logs') container.innerHTML = renderLogsView();
       else if (activeTab === 'todos') container.innerHTML = renderTodosView();
       else if (activeTab === 'knowledge') container.innerHTML = renderKnowledgeView();
+      else if (activeTab === 'admin') container.innerHTML = renderAdminView();
       lucide.createIcons();
     }
 
@@ -984,11 +1045,11 @@
               </div>
               <select onchange="companyChannelFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white">
                 <option value="ALL" ${companyChannelFilter === 'ALL' ? 'selected' : ''}>채널: 전체</option>
-                ${CHANNEL_TYPES.map(ch => `<option value="${ch}" ${companyChannelFilter === ch ? 'selected' : ''}>${ch}</option>`).join('')}
+                ${getChannelTypes().map(ch => `<option value="${ch}" ${companyChannelFilter === ch ? 'selected' : ''}>${ch}</option>`).join('')}
               </select>
               <select onchange="companyTierFilter=this.value; renderApp();" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white">
                 <option value="ALL" ${companyTierFilter === 'ALL' ? 'selected' : ''}>유형: 전체</option>
-                ${MERCHANT_TIERS.map(tr => `<option value="${tr}" ${companyTierFilter === tr ? 'selected' : ''}>${tr}</option>`).join('')}
+                ${getMerchantTiers().map(tr => `<option value="${tr}" ${companyTierFilter === tr ? 'selected' : ''}>${tr}</option>`).join('')}
               </select>
               <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer select-none bg-slate-50/50">
                 <input type="checkbox" ${companyUndeliveredOnly ? 'checked' : ''} onchange="companyUndeliveredOnly=this.checked; renderApp();" class="rounded text-indigo-600 focus:ring-indigo-500" />
@@ -997,7 +1058,7 @@
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button onclick="companyStatusFilter='ALL'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${companyStatusFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">전체</button>
-              ${COMPANY_STATUSES.map(st => `
+              ${getCompanyStatuses().map(st => `
                 <button onclick="companyStatusFilter='${st}'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${companyStatusFilter === st ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(st)}</button>
               `).join('')}
             </div>
@@ -1042,7 +1103,7 @@
                     <div class="flex items-center gap-2 text-slate-500">
                       <span class="flex items-center gap-1"><i data-lucide="paperclip" class="w-3 h-3"></i>파일 ${(c.files || []).length}</span>
                       <span>·</span>
-                      <span>서류 ${(c.docs || []).length}/${DOC_OPTIONS.length}</span>
+                      <span>서류 ${(c.docs || []).length}/${getDocOptions().length}</span>
                     </div>
                     <div class="flex items-center gap-1.5">
                       ${noContactAlert ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold">${days}일 무소통</span>` : ''}
@@ -1096,7 +1157,7 @@
 
                     <div class="mt-3 flex items-center gap-2">
                       <select onchange="updateProjectStage('${p.id}', this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 focus:outline-none focus:border-indigo-500">
-                        ${PROJECT_STAGES.map(st => `<option value="${st}" ${p.stage === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+                        ${getProjectStages().map(st => `<option value="${st}" ${p.stage === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
                       </select>
                       <button onclick="openProjectModal('${p.id}')" class="text-xs text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100">수정</button>
                       <button onclick="commitDelete('projects', '${p.id}')" class="text-xs text-rose-500 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 ml-auto">삭제</button>
@@ -1312,7 +1373,7 @@
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               <button onclick="knowledgeCategoryFilter='ALL'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${knowledgeCategoryFilter === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">전체 (${items.length})</button>
-              ${KNOWLEDGE_CATEGORIES.map(cat => {
+              ${getKnowledgeCategories().map(cat => {
                 const cnt = items.filter(x => x.category === cat).length;
                 return `<button onclick="knowledgeCategoryFilter='${cat}'; renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 ${knowledgeCategoryFilter === cat ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(cat)} (${cnt})</button>`;
               }).join('')}
@@ -1385,7 +1446,7 @@
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-semibold text-slate-600">진행 상태</label>
             <select onchange="updateCompanyField('${c.id}', 'status', this.value)" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800">
-              ${COMPANY_STATUSES.map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+              ${getCompanyStatuses().map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
             </select>
           </div>
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
@@ -1428,11 +1489,35 @@
           <p class="text-slate-700 bg-slate-50 p-2.5 rounded-xl leading-relaxed">${escapeHtml(c.memo || '메모 없음')}</p>
         </div>
 
+        ${(getSettings().customCompanyFields || []).length > 0 ? `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
+            <span class="text-xs font-bold text-slate-800 block">추가 항목</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              ${(getSettings().customCompanyFields || []).map(cf => {
+                const val = (c.customFields && c.customFields[cf.id]) || '';
+                return `
+                  <div>
+                    <label class="text-[10px] text-slate-500 font-semibold block mb-1">${escapeHtml(cf.label)}</label>
+                    ${cf.type === 'select' && (cf.options || []).length > 0 ? `
+                      <select onchange="updateCompanyCustomField('${c.id}', '${cf.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+                        <option value="">선택</option>
+                        ${cf.options.map(opt => `<option value="${escapeHtml(opt)}" ${val === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                      </select>
+                    ` : `
+                      <input type="text" value="${escapeHtml(val)}" onchange="updateCompanyCustomField('${c.id}', '${cf.id}', this.value)" placeholder="${escapeHtml(cf.label)} 입력" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                    `}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+
         <!-- Required Docs Checklist -->
         <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
           <span class="text-xs font-bold text-slate-800 block">필수 서류 수취 체크</span>
           <div class="grid grid-cols-2 gap-2">
-            ${DOC_OPTIONS.map(doc => {
+            ${getDocOptions().map(doc => {
               const checked = (c.docs || []).includes(doc);
               return `
                 <label class="flex items-center gap-2 p-2 rounded-xl border ${checked ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-slate-200 text-slate-600'} text-xs font-medium cursor-pointer">
@@ -1513,6 +1598,15 @@
       const c = state.companies.find(x => x.id === id);
       if (!c) return;
       c[field] = val;
+      commitChange('companies', c);
+      showToast('저장되었습니다', 'success');
+    }
+
+    function updateCompanyCustomField(id, fieldId, val) {
+      const c = state.companies.find(x => x.id === id);
+      if (!c) return;
+      c.customFields = c.customFields || {};
+      c.customFields[fieldId] = val;
       commitChange('companies', c);
       showToast('저장되었습니다', 'success');
     }
@@ -1623,19 +1717,19 @@
             <div>
               <label class="font-semibold text-slate-700 block mb-1">채널 형태</label>
               <select name="channelType" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${CHANNEL_TYPES.map(ch => `<option ${c && c.channelType === ch ? 'selected' : ''}>${ch}</option>`).join('')}
+                ${getChannelTypes().map(ch => `<option ${c && c.channelType === ch ? 'selected' : ''}>${ch}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">업체 등급</label>
               <select name="merchantTier" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${MERCHANT_TIERS.map(tr => `<option ${c && c.merchantTier === tr ? 'selected' : ''}>${tr}</option>`).join('')}
+                ${getMerchantTiers().map(tr => `<option ${c && c.merchantTier === tr ? 'selected' : ''}>${tr}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="font-semibold text-slate-700 block mb-1">진행 상태</label>
               <select name="status" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${COMPANY_STATUSES.map(st => `<option ${c && c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                ${getCompanyStatuses().map(st => `<option ${c && c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1720,7 +1814,7 @@
           <div>
             <label class="font-semibold text-slate-700 block mb-1">PM 단계</label>
             <select name="stage" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-              ${PROJECT_STAGES.map(st => `<option ${p && p.stage === st ? 'selected' : ''}>${st}</option>`).join('')}
+              ${getProjectStages().map(st => `<option ${p && p.stage === st ? 'selected' : ''}>${st}</option>`).join('')}
             </select>
           </div>
           <div>
@@ -1767,7 +1861,7 @@
             <div>
               <label class="font-semibold text-slate-700 block mb-1">소통 채널</label>
               <select name="channel" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${LOG_CHANNELS.map(ch => `<option>${ch}</option>`).join('')}
+                ${getLogChannels().map(ch => `<option>${ch}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1832,7 +1926,7 @@
             <div>
               <label class="font-semibold text-slate-700 block mb-1">업무 구분</label>
               <select name="category" class="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                ${TODO_CATEGORIES.map(cat => `<option ${t && t.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+                ${getTodoCategories().map(cat => `<option ${t && t.category === cat ? 'selected' : ''}>${cat}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -1906,7 +2000,7 @@
               <label class="font-semibold text-slate-700 block mb-1">카테고리</label>
               <select name="category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
                 <option value="AUTO" ${!k ? 'selected' : ''}>✨ 자동 분류</option>
-                ${KNOWLEDGE_CATEGORIES.map(cat => `<option value="${cat}" ${k && k.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('')}
+                ${getKnowledgeCategories().map(cat => `<option value="${cat}" ${k && k.category === cat ? 'selected' : ''}>${escapeHtml(cat)}</option>`).join('')}
               </select>
             </div>
             <div>
@@ -2004,6 +2098,237 @@
     }
 
     // =========================================================================
+    // View 7: Admin Customization Menu
+    // =========================================================================
+    function renderOptionEditorCard(title, desc, key, items) {
+      return `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">${title}</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">${desc}</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${items.map((item, idx) => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-800">
+                <span>${escapeHtml(item)}</span>
+                <button onclick="removeSettingOption('${key}', ${idx})" class="text-slate-400 hover:text-rose-600" aria-label="항목 삭제">
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+              </span>
+            `).join('')}
+          </div>
+          <form onsubmit="addSettingOption(event, '${key}')" class="flex gap-2">
+            <input name="val" required placeholder="새 항목 이름 입력..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-indigo-500" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0">+ 추가</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderAdminView() {
+      const cfg = getSettings();
+      const labels = cfg.menuLabels || DEFAULT_SETTINGS.menuLabels;
+      const hidden = cfg.hiddenMenus || [];
+      const menuMeta = [
+        { key: 'dashboard', defaultName: '홈 대시보드', lockVisible: true },
+        { key: 'companies', defaultName: '업체 마스터', lockVisible: false },
+        { key: 'projects', defaultName: '프로젝트 PM', lockVisible: false },
+        { key: 'logs', defaultName: '소통 · 회의록', lockVisible: false },
+        { key: 'todos', defaultName: '투두리스트', lockVisible: false },
+        { key: 'knowledge', defaultName: '지식 아카이브', lockVisible: false }
+      ];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">관리자 설정 (메뉴 · 항목 커스텀)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">메뉴 이름, 드롭다운 선택 항목, 업체 추가 입력칸, 지식 자동분류 키워드를 직접 수정할 수 있습니다.</p>
+            </div>
+            <button onclick="resetAdminSettings()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold shrink-0">
+              기본 설정으로 초기화
+            </button>
+          </div>
+
+          <!-- 1. Menu Names & Visibility -->
+          <section class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">1. 왼쪽/하단 메뉴 이름 및 표시 여부</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${menuMeta.map(m => {
+                const isHidden = hidden.includes(m.key);
+                return `
+                  <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+                    <div class="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>기본: ${m.defaultName}</span>
+                      ${m.lockVisible ? '<span class="text-slate-400">필수 메뉴</span>' : `
+                        <label class="inline-flex items-center gap-1 cursor-pointer font-medium text-slate-700">
+                          <input type="checkbox" ${!isHidden ? 'checked' : ''} onchange="toggleMenuVisibility('${m.key}', this.checked)" class="rounded text-indigo-600" />
+                          <span>표시</span>
+                        </label>
+                      `}
+                    </div>
+                    <input type="text" value="${escapeHtml(labels[m.key] || m.defaultName)}" onchange="updateMenuLabel('${m.key}', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-900" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- 2. Custom Company Fields -->
+          <section class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">2. 업체 카드 나만의 추가 항목 (커스텀 필드)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">예: 정산주기, 수수료율, 대표자명 등 업체 상세 화면에 원하는 입력칸을 자유롭게 추가하세요.</p>
+            </div>
+            <div class="space-y-2">
+              ${(cfg.customCompanyFields || []).length === 0 ? `<p class="text-xs text-slate-400">추가된 커스텀 항목이 없습니다.</p>` : (cfg.customCompanyFields || []).map((cf, idx) => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+                  <div>
+                    <span class="font-bold text-slate-800">${escapeHtml(cf.label)}</span>
+                    <span class="ml-2 px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-slate-500">${cf.type === 'select' ? '선택형: ' + escapeHtml((cf.options || []).join(', ')) : '텍스트 입력형'}</span>
+                  </div>
+                  <button onclick="removeCustomCompanyField(${idx})" class="text-rose-500 hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50 font-medium">삭제</button>
+                </div>
+              `).join('')}
+            </div>
+            <form onsubmit="addCustomCompanyField(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1">
+              <input name="label" required placeholder="항목 이름 (예: 정산주기)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <select name="type" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                <option value="text">텍스트 입력</option>
+                <option value="select">드롭다운 선택</option>
+              </select>
+              <input name="options" placeholder="선택형일 때 쉼표 구분 (예: 일정산, 주정산)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">+ 항목 추가</button>
+            </form>
+          </section>
+
+          <!-- 3. Dropdown / Checklist Options -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${renderOptionEditorCard('업체 진행 상태', '영업~발급 파이프라인 단계', 'companyStatuses', getCompanyStatuses())}
+            ${renderOptionEditorCard('필수 서류 체크리스트', '업체 카드 내 서류 수취 항목', 'docOptions', getDocOptions())}
+            ${renderOptionEditorCard('채널 형태 (업체 분류 1)', '온라인 / 오프라인 등', 'channelTypes', getChannelTypes())}
+            ${renderOptionEditorCard('업체 등급 (업체 분류 2)', '영업채널 / 일반가맹점 / 대형가맹점 등', 'merchantTiers', getMerchantTiers())}
+            ${renderOptionEditorCard('프로젝트 PM 단계', 'PM 보드/셀렉트 진행 단계', 'projectStages', getProjectStages())}
+            ${renderOptionEditorCard('소통 채널 유형', '전화, 카톡, 미팅 등', 'logChannels', getLogChannels())}
+            ${renderOptionEditorCard('투두 업무 구분', '할 일 카테고리', 'todoCategories', getTodoCategories())}
+          </div>
+
+          <!-- 4. Knowledge Auto-Categorization Rules -->
+          <section class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">4. 지식 아카이브 카테고리 및 자동 분류 키워드</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">지식 메모에 아래 키워드가 포함되면 해당 카테고리로 자동 분류됩니다. (쉼표로 구분)</p>
+            </div>
+            <div class="space-y-2.5">
+              ${(cfg.knowledgeRules || []).map((r, idx) => `
+                <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <input type="text" value="${escapeHtml(r.category)}" onchange="updateKnowledgeRule(${idx}, 'category', this.value)" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+                  <input type="text" value="${escapeHtml((r.keywords || []).join(', '))}" onchange="updateKnowledgeRule(${idx}, 'keywords', this.value)" class="sm:col-span-7 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" placeholder="자동 분류 키워드 (쉼표 구분)" />
+                  <button onclick="removeKnowledgeRule(${idx})" class="sm:col-span-1 text-xs text-rose-500 hover:text-rose-700 font-medium">삭제</button>
+                </div>
+              `).join('')}
+            </div>
+            <form onsubmit="addKnowledgeRule(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">
+              <input name="category" required placeholder="새 카테고리 (예: 📊 경쟁사 분석)" class="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <input name="keywords" required placeholder="자동 분류 키워드 (예: 경쟁사, 단가, 비교)" class="sm:col-span-6 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">+ 규칙 추가</button>
+            </form>
+          </section>
+        </div>
+      `;
+    }
+
+    function saveSettingsAndSync(msg = '설정이 저장되었습니다') {
+      saveLocalData();
+      pushRecordToCloud('settings', state.settings);
+      renderApp();
+      showToast(msg, 'success');
+    }
+
+    function updateMenuLabel(key, val) {
+      const v = val.trim();
+      if (!v) return;
+      getSettings().menuLabels[key] = v;
+      saveSettingsAndSync('메뉴 이름이 변경되었습니다');
+    }
+
+    function toggleMenuVisibility(key, visible) {
+      const s = getSettings();
+      s.hiddenMenus = s.hiddenMenus || [];
+      if (visible) s.hiddenMenus = s.hiddenMenus.filter(k => k !== key);
+      else if (!s.hiddenMenus.includes(key)) s.hiddenMenus.push(key);
+      saveSettingsAndSync();
+    }
+
+    function addSettingOption(e, key) {
+      e.preventDefault();
+      const val = e.target.val.value.trim();
+      if (!val) return;
+      const s = getSettings();
+      s[key] = s[key] || [];
+      if (!s[key].includes(val)) s[key].push(val);
+      saveSettingsAndSync(`'${val}' 항목이 추가되었습니다`);
+    }
+
+    function removeSettingOption(key, idx) {
+      const s = getSettings();
+      if (!Array.isArray(s[key]) || s[key].length <= 1) {
+        showToast('최소 1개 항목은 유지해야 합니다', 'error');
+        return;
+      }
+      s[key].splice(idx, 1);
+      saveSettingsAndSync('항목이 삭제되었습니다');
+    }
+
+    function addCustomCompanyField(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const label = fd.get('label').trim();
+      const type = fd.get('type');
+      const options = fd.get('options').split(',').map(x => x.trim()).filter(Boolean);
+      if (!label) return;
+      const s = getSettings();
+      s.customCompanyFields = s.customCompanyFields || [];
+      s.customCompanyFields.push({ id: uid('cf'), label, type, options });
+      saveSettingsAndSync(`'${label}' 필드가 추가되었습니다`);
+    }
+
+    function removeCustomCompanyField(idx) {
+      const s = getSettings();
+      s.customCompanyFields.splice(idx, 1);
+      saveSettingsAndSync('커스텀 항목이 삭제되었습니다');
+    }
+
+    function updateKnowledgeRule(idx, field, val) {
+      const s = getSettings();
+      const r = s.knowledgeRules[idx];
+      if (!r) return;
+      if (field === 'category') r.category = val.trim() || r.category;
+      else r.keywords = val.split(',').map(x => x.trim()).filter(Boolean);
+      saveSettingsAndSync('분류 규칙이 수정되었습니다');
+    }
+
+    function addKnowledgeRule(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const category = fd.get('category').trim();
+      const keywords = fd.get('keywords').split(',').map(x => x.trim()).filter(Boolean);
+      if (!category) return;
+      getSettings().knowledgeRules.push({ category, keywords });
+      saveSettingsAndSync(`'${category}' 규칙이 추가되었습니다`);
+    }
+
+    function removeKnowledgeRule(idx) {
+      getSettings().knowledgeRules.splice(idx, 1);
+      saveSettingsAndSync('분류 규칙이 삭제되었습니다');
+    }
+
+    function resetAdminSettings() {
+      state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+      saveSettingsAndSync('기본 설정으로 초기화되었습니다');
+    }
+
+    // =========================================================================
     // Event Wiring & Init
     // =========================================================================
     document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
@@ -2021,6 +2346,7 @@
     });
 
     document.getElementById('btn-open-sync-desktop').addEventListener('click', openSyncModal);
+    document.getElementById('btn-open-admin-mobile').addEventListener('click', () => setTab('admin'));
     document.getElementById('btn-open-sync-mobile').addEventListener('click', openSyncModal);
     document.getElementById('btn-sync-now').addEventListener('click', () => pullAllFromCloud(false));
     document.getElementById('btn-quick-add-mobile').addEventListener('click', () => openLogModal());
